@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Single Agent + Tools — Architecture</title>
+<style>
+  :root {
+    --bg: #faf9f7; --card: #ffffff; --text: #1c1917; --muted: #78716c;
+    --border: #e7e5e4; --accent: #4f46e5; --accent-soft: #4f46e514;
+    --decision: #b45309; --decision-soft: #f59e0b18;
+    --gate: #b91c1c; --gate-soft: #dc262614;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #131211; --card: #1c1b1a; --text: #e7e5e4; --muted: #a8a29e;
+      --border: #2f2d2b; --accent: #818cf8; --accent-soft: #818cf818;
+      --decision: #fbbf24; --decision-soft: #fbbf2414;
+      --gate: #f87171; --gate-soft: #f8717114;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--bg); color: var(--text); font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 44px 20px 72px; }
+  main { max-width: 1020px; margin: 0 auto; }
+  .kicker { display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+  h1 { font-size: 1.7rem; letter-spacing: -0.02em; }
+  .subtitle { color: var(--muted); margin-top: 8px; max-width: 68ch; }
+  .rungs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 14px; font-size: .76rem; color: var(--muted); }
+  .rung { border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; }
+  .rung.current { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); font-weight: 700; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: .76rem; color: var(--muted); margin: 22px 0 2px; }
+  .key { display: inline-flex; align-items: center; gap: 6px; }
+  .sw { width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid var(--border); background: var(--card); }
+  .sw.llm { background: var(--accent-soft); border-color: var(--accent); }
+  .sw.opt { border-style: dashed; }
+  .sw.gate { border-color: var(--gate); background: var(--gate-soft); }
+  .lane { margin-top: 18px; border: 1px solid var(--border); border-radius: 14px; padding: 16px; background: var(--card); }
+  .lane h2 { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); }
+  .lane.opt { border-style: dashed; }
+  .opt-tag { font-size: .62rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); border: 1px dashed var(--border); border-radius: 999px; padding: 1px 8px; margin-left: 8px; }
+  .lane-note { font-size: .82rem; color: var(--muted); margin: 4px 0 10px; }
+  .flow { display: flex; align-items: stretch; gap: 8px; overflow-x: auto; padding: 6px 2px; }
+  .comp { flex: none; width: 150px; border: 1.5px solid var(--border); border-radius: 10px; padding: 10px 12px; background: var(--bg); }
+  .comp b { display: block; font-size: .84rem; }
+  .comp span { font-size: .73rem; color: var(--muted); line-height: 1.35; }
+  .comp.llm { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); }
+  .comp.opt { border-style: dashed; }
+  .comp.gate { border-color: color-mix(in srgb, var(--gate) 60%, var(--border)); background: var(--gate-soft); }
+  .comp.store { border-style: double; border-width: 3.5px; }
+  .arrow { flex: none; align-self: center; display: flex; flex-direction: column; align-items: center; color: var(--muted); min-width: 40px; }
+  .arrow small { font-size: .64rem; max-width: 84px; text-align: center; line-height: 1.2; margin-bottom: 1px; }
+  .loopbox { position: relative; flex: none; border: 2px solid color-mix(in srgb, var(--accent) 45%, var(--border)); border-radius: 14px; padding: 20px 14px 12px; background: var(--card); }
+  .looptag { position: absolute; top: -10px; left: 14px; font-size: .66rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--accent); background: var(--card); border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border)); border-radius: 999px; padding: 2px 10px; }
+  .loopflow { display: flex; gap: 8px; align-items: stretch; }
+  .loopreturn { margin-top: 10px; font-size: .74rem; color: var(--accent); text-align: center; }
+  .loopreturn b { color: var(--gate); }
+  .xcut { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-top: 8px; }
+  .xcut .comp { width: auto; }
+  .callout { margin-top: 18px; padding: 12px 16px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 10px 10px 0; font-size: .88rem; }
+  .varchips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .varchip { border: 1px dashed var(--border); border-radius: 999px; padding: 4px 12px; font-size: .77rem; color: var(--muted); }
+  .vartitle { margin-top: 20px; font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <span class="kicker">System Design Kitchen — Archetype</span>
+  <h1>Single Agent + Tools</h1>
+  <p class="subtitle">The model acts, not just answers — inside bounds that code enforces. Every action passes a gate; the autonomy ladder decides how much a human sees before it lands.</p>
+  <div class="rungs">
+    <span class="rung">Just context</span>›<span class="rung">Pipeline RAG</span>›<span class="rung">Agentic RAG</span>›<span class="rung current">Single agent + tools</span>›<span class="rung">Multi-agent</span>
+  </div>
+
+  <div class="legend">
+    <span class="key"><span class="sw"></span> code decides</span>
+    <span class="key"><span class="sw llm"></span> model call / decision</span>
+    <span class="key"><span class="sw gate"></span> gate — code or human</span>
+    <span class="key"><span class="sw opt"></span> optional</span>
+    <span class="key"><span class="sw" style="border-width:3.5px;border-style:double"></span> store</span>
+  </div>
+
+  <div class="lane">
+    <h2>Task path</h2>
+    <p class="lane-note">The model proposes; code and (below rung 4) humans dispose. Usually async — calm surfacing rules apply to the outcome, not just the work.</p>
+    <div class="flow">
+      <div class="comp"><b>Trigger</b><span>user request · event · schedule</span></div>
+      <div class="arrow"><small>task</small>→</div>
+      <div class="loopbox">
+        <span class="looptag">agent loop — model decides, code bounds</span>
+        <div class="loopflow">
+          <div class="comp store"><b>Task state</b><span>structured, inspectable, crash-safe (Postgres)</span></div>
+          <div class="arrow"><small>read</small>→</div>
+          <div class="comp llm"><b>Reason</b><span>next action toward “done”</span></div>
+          <div class="arrow"><small>tool call</small>→</div>
+          <div class="comp gate"><b>Gate</b><span>permission tier · approval rung · never-events in code</span></div>
+          <div class="arrow"><small>approved</small>→</div>
+          <div class="comp"><b>Execute tool</b><span>few, task-shaped, idempotent, bounded results</span></div>
+        </div>
+        <div class="loopreturn">⟲ result → state updated → repeat until done — <b>code stops it regardless: max turns · token budget · cost-per-task cap</b></div>
+      </div>
+      <div class="arrow"><small>done</small>→</div>
+      <div class="comp"><b>Outcome + action log</b><span>every action legible: what, why, undo path</span></div>
+      <div class="arrow">→</div>
+      <div class="comp"><b>Surface</b><span>where the work lives; approval UX watched for rubber-stamping</span></div>
+    </div>
+  </div>
+
+  <div class="lane">
+    <h2>Capability surface</h2>
+    <div class="xcut">
+      <div class="comp"><b>Tools</b><span>the core block: coarse, task-shaped, permission tier each; errors written as instructions</span></div>
+      <div class="comp opt"><b>Retrieval tool</b><span>RAG blocks mount here if the agent searches a corpus — “an agent that does RAG,” not agentic RAG</span></div>
+      <div class="comp opt"><b>Memory</b><span>long-term facts only if the product promises them; visible and editable</span></div>
+    </div>
+  </div>
+
+  <div class="lane opt">
+    <h2>Ingestion path — asynchronous <span class="opt-tag">optional — only if the agent searches a corpus</span></h2>
+    <p class="lane-note">When the retrieval tool above is mounted, the full RAG data plane comes with it. Same rules as the RAG archetypes: parse quality audited, ACLs carried through, freshness owned here.</p>
+    <div class="flow">
+      <div class="comp opt"><b>Sources</b><span>CMS · git markdown · drives · DBs (publish-state filtered)</span></div>
+      <div class="arrow"><small>raw docs</small>→</div>
+      <div class="comp opt"><b>Parse + OCR</b><span>per-format ladder: native → structure-aware → OCR/vision</span></div>
+      <div class="arrow"><small>text</small>→</div>
+      <div class="comp opt"><b>Normalize</b><span>one format + source URI · timestamps · ACLs</span></div>
+      <div class="arrow"><small>clean docs</small>→</div>
+      <div class="comp opt"><b>Chunk</b><span>structure-aware; parent pointers</span></div>
+      <div class="arrow"><small>chunks</small>→</div>
+      <div class="comp opt store"><b>Index</b><span>feeds the retrieval tool in the capability surface</span></div>
+    </div>
+  </div>
+
+  <div class="lane">
+    <h2>Cross-cutting — non-negotiable for anything that acts</h2>
+    <div class="xcut">
+      <div class="comp gate"><b>Never-events</b><span>each mapped to a code-level mechanism; the model is never the last line of defense</span></div>
+      <div class="comp"><b>Autonomy ladder</b><span>start rung 2–3; written climbing criteria; one rung lower than stakeholders claim comfort with</span></div>
+      <div class="comp"><b>Full decision traces</b><span>every action replayable; injection scenarios in the eval suite if it reads untrusted content</span></div>
+      <div class="comp"><b>Evals</b><span>task success + never-event tests (must be zero) + cost/turns distributions</span></div>
+    </div>
+  </div>
+
+  <div class="callout">
+    <b>Try a workflow first:</b> if you can write down the steps, write them in code and use LLM calls as steps. Most “agent” briefs are workflows wearing a costume — the loop is earned by inputs whose path genuinely can't be enumerated.
+  </div>
+
+  <p class="vartitle">Common variations (block dials, not new archetypes)</p>
+  <div class="varchips">
+    <span class="varchip">+ Corpus search — RAG blocks as a tool</span>
+    <span class="varchip">Background agent — event/cron trigger, digest surfacing</span>
+    <span class="varchip">Long-horizon — durable task state across sessions</span>
+    <span class="varchip">High-stakes — rung 3 hard gates + model screening</span>
+  </div>
+</main>
+</body>
+</html>

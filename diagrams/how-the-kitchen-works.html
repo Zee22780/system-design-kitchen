@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the System Design Kitchen Works</title>
+<style>
+  :root {
+    --bg: #faf9f7; --card: #ffffff; --text: #1c1917; --muted: #78716c;
+    --border: #e7e5e4; --accent: #4f46e5; --accent-soft: #4f46e514;
+    --decision: #b45309; --decision-soft: #f59e0b18;
+    --gate: #b91c1c; --gate-soft: #dc262614;
+    --output: #15803d; --output-soft: #16a34a14;
+    --loop: #9333ea;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #131211; --card: #1c1b1a; --text: #e7e5e4; --muted: #a8a29e;
+      --border: #2f2d2b; --accent: #818cf8; --accent-soft: #818cf818;
+      --decision: #fbbf24; --decision-soft: #fbbf2414;
+      --gate: #f87171; --gate-soft: #f8717114;
+      --output: #4ade80; --output-soft: #4ade8012;
+      --loop: #c084fc;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    background: var(--bg); color: var(--text);
+    font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding: 48px 20px 80px;
+  }
+  main { max-width: 880px; margin: 0 auto; }
+  h1 { font-size: 1.9rem; letter-spacing: -0.02em; line-height: 1.2; }
+  .subtitle { color: var(--muted); margin-top: 10px; max-width: 60ch; }
+  h2 { font-size: 1.25rem; letter-spacing: -0.01em; margin: 56px 0 6px; }
+  .h2-note { color: var(--muted); font-size: 0.92rem; margin-bottom: 20px; }
+  .kicker {
+    display: inline-block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.09em;
+    text-transform: uppercase; color: var(--accent); margin-bottom: 10px;
+  }
+
+  /* ---- the four parts ---- */
+  .parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+  .part {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+  }
+  .part b { display: block; margin-bottom: 4px; }
+  .part .count { float: right; color: var(--accent); font-weight: 700; font-size: 0.9rem; }
+  .part p { color: var(--muted); font-size: 0.87rem; }
+
+  /* ---- flow ---- */
+  .flow { margin-top: 8px; }
+  .node {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 18px 20px; position: relative;
+  }
+  .node h3 { font-size: 1.02rem; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .node p { color: var(--muted); font-size: 0.9rem; margin-top: 6px; }
+  .node ul { color: var(--muted); font-size: 0.9rem; margin: 8px 0 0; padding-left: 20px; }
+  .node li { margin-top: 3px; }
+  .node .stage-no {
+    flex: none; width: 26px; height: 26px; border-radius: 50%;
+    background: var(--accent-soft); color: var(--accent);
+    font-size: 0.8rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .badge {
+    font-size: 0.68rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase;
+    padding: 3px 9px; border-radius: 999px; white-space: nowrap;
+  }
+  .badge.decision { color: var(--decision); background: var(--decision-soft); }
+  .badge.gate { color: var(--gate); background: var(--gate-soft); }
+  .badge.output { color: var(--output); background: var(--output-soft); }
+  .node.decision { border-color: color-mix(in srgb, var(--decision) 45%, var(--border)); }
+  .node.gate { border-color: color-mix(in srgb, var(--gate) 55%, var(--border)); border-width: 2px; }
+  .node.output { border-color: color-mix(in srgb, var(--output) 45%, var(--border)); }
+  .connector {
+    width: 2px; height: 26px; background: var(--border); margin: 0 auto; position: relative;
+  }
+  .connector::after {
+    content: ""; position: absolute; bottom: -1px; left: 50%; transform: translateX(-50%);
+    border: 5px solid transparent; border-top: 7px solid var(--border); border-bottom: 0;
+  }
+  .quote {
+    margin-top: 10px; padding: 10px 14px; border-left: 3px solid var(--accent);
+    background: var(--accent-soft); border-radius: 0 8px 8px 0; font-size: 0.9rem;
+  }
+  .node .outcome {
+    margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border);
+    font-size: 0.88rem; color: var(--text);
+  }
+  .outcome b { color: var(--output); }
+
+  /* ---- archetype ladder ---- */
+  .ladder { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 14px; }
+  .rung {
+    border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+    background: var(--bg); font-size: 0.83rem;
+  }
+  .rung b { display: block; font-size: 0.88rem; margin-bottom: 3px; }
+  .rung span { color: var(--muted); }
+  .rung.start { border-color: color-mix(in srgb, var(--output) 50%, var(--border)); }
+  .rung.start b::after {
+    content: "start here"; display: inline-block; margin-left: 7px; font-size: 0.62rem;
+    font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--output);
+  }
+  .ladder-label {
+    margin-top: 10px; font-size: 0.78rem; color: var(--decision); font-weight: 600;
+    text-align: right; letter-spacing: 0.02em;
+  }
+  .dial {
+    margin-top: 14px; padding: 12px 14px; border: 1px dashed var(--border);
+    border-radius: 10px; font-size: 0.85rem; color: var(--muted);
+  }
+  .dial b { color: var(--text); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; align-items: center; }
+  .chip {
+    border: 1px solid var(--border); background: var(--bg); padding: 2px 10px;
+    border-radius: 999px; font-size: 0.78rem; color: var(--text);
+  }
+  .chip-arrow { color: var(--muted); font-size: 0.78rem; }
+
+  /* ---- feedback loop ---- */
+  .loop-wrap { position: relative; }
+  .loop-wrap::after {
+    content: ""; position: absolute; top: 30px; bottom: 30px; right: -30px; width: 22px;
+    border: 2px dashed var(--loop); border-left: none; border-radius: 0 14px 14px 0; opacity: 0.75;
+  }
+  .loop-label {
+    position: absolute; right: -58px; top: 50%; transform: translateY(-50%);
+    writing-mode: vertical-rl; font-size: 0.72rem; font-weight: 600; color: var(--loop);
+    letter-spacing: 0.03em; white-space: nowrap;
+  }
+  .flow { padding-right: 64px; }
+  .loop-fallback { display: none; }
+  @media (max-width: 720px) {
+    .flow { padding-right: 0; }
+    .loop-wrap::after, .loop-label { display: none; }
+    .loop-fallback {
+      display: block; margin-top: 14px; border: 2px dashed var(--loop); border-radius: 12px;
+      padding: 12px 16px; font-size: 0.87rem; color: var(--loop);
+    }
+  }
+
+  /* ---- decisions live / block map ---- */
+  .groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .group { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+  .group h3 { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); margin-bottom: 10px; }
+  .group dl { font-size: 0.86rem; }
+  .group dt { font-weight: 600; margin-top: 9px; }
+  .group dd { color: var(--muted); margin: 1px 0 0; }
+
+  /* ---- status ---- */
+  .status { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .status div { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+  .status h3 { font-size: 0.9rem; margin-bottom: 8px; }
+  .status ul { padding-left: 20px; font-size: 0.88rem; color: var(--muted); }
+  .status li { margin-top: 3px; }
+  .done h3 { color: var(--output); }
+
+  /* ---- footer questions ---- */
+  .questions { border-top: 1px solid var(--border); margin-top: 56px; padding-top: 24px; }
+  .questions ul { list-style: none; padding: 0; margin-top: 12px; display: grid; gap: 8px; }
+  .questions li { font-size: 0.92rem; font-style: italic; color: var(--muted); padding-left: 18px; position: relative; }
+  .questions li::before { content: "?"; position: absolute; left: 0; color: var(--accent); font-weight: 700; font-style: normal; }
+</style>
+</head>
+<body>
+<main>
+  <span class="kicker">System Design Kitchen</span>
+  <h1>How a design gets made</h1>
+  <p class="subtitle">The kitchen turns a project brief into a system design doc by walking a fixed sequence of stages. Architecture is deliberately late in the sequence — the expensive mistakes all happen before the first component is chosen.</p>
+
+  <h2>The four parts</h2>
+  <p class="h2-note">Each part exists to answer a different question.</p>
+  <div class="parts">
+    <div class="part"><span class="count">15</span><b>Blocks</b><p>One file per architectural decision area. Criteria, options simplest-first, failure modes. <i>“What are my choices here?”</i></p></div>
+    <div class="part"><span class="count">4</span><b>Archetypes</b><p>Whole-system assemblies that set a default per block. <i>“What shape is this system?”</i></p></div>
+    <div class="part"><span class="count">1</span><b>Intake</b><p>Three-stage questionnaire, problem framing first. <i>“What are we actually solving?”</i></p></div>
+    <div class="part"><span class="count">/</span><b>new-design skill</b><p>Claude runs the whole walk below and drafts the doc. <i>“Do it with me.”</i></p></div>
+  </div>
+
+  <h2>The workflow</h2>
+  <p class="h2-note">Amber nodes are where you make decisions. The red node is a hard gate. The dashed purple line is the only sanctioned way complexity enters a design.</p>
+
+  <div class="flow">
+    <div class="node">
+      <h3><span class="stage-no">0</span> A project brief arrives</h3>
+      <p>Usually solution-shaped: <i>“We need a RAG chatbot for our docs.”</i> The kitchen treats this as a symptom, not a spec.</p>
+    </div>
+    <div class="connector"></div>
+
+    <div class="node gate">
+      <h3><span class="stage-no">1</span> Problem framing <span class="badge gate">hard gate — rule zero</span></h3>
+      <p>Separate the brief from the goal using the productive-doubt questions:</p>
+      <ul>
+        <li>What would success look like at the end of this?</li>
+        <li>Who has the problem?</li>
+        <li>What’s causing this to be a problem right now?</li>
+        <li>If we solved that, would the problem go away?</li>
+      </ul>
+      <div class="quote">Converge on: <b>“How do we ___ so that ___?”</b> + success criteria + an eval plan.</div>
+      <div class="outcome"><b>Nothing past this point exists until the problem statement does.</b> The /new-design skill enforces this — it will push back rather than proceed.</div>
+    </div>
+    <div class="connector"></div>
+
+    <div class="node">
+      <h3><span class="stage-no">2</span> People &amp; adoption intake</h3>
+      <p>Adoption bends the architecture, so it's asked before any technical question: stakeholder map, how people work today, trust starting point, where on the autonomy ladder this system begins (suggest → draft → act-with-approval → act), and what's allowed to interrupt whom.</p>
+    </div>
+    <div class="connector"></div>
+
+    <div class="node">
+      <h3><span class="stage-no">3</span> Technical intake</h3>
+      <p>~10 questions — data sources &amp; freshness, corpus size, query patterns, latency &amp; cost budgets, tool surface, compliance. Every answer maps to a specific block decision; nothing is asked that doesn't.</p>
+    </div>
+    <div class="connector"></div>
+
+    <div class="loop-wrap">
+      <div class="loop-label">eval shows the simpler rung failing → climb exactly one rung</div>
+
+      <div class="node decision">
+        <h3><span class="stage-no">4</span> Choose the archetype <span class="badge decision">decision</span></h3>
+        <p>Two dials get set here. <b>Dial 1 — orchestration</b> (who decides what happens next) picks the archetype. Start at the simplest rung that plausibly solves the <i>root</i> problem — not the rung the brief asked for.</p>
+        <div class="ladder">
+          <div class="rung start"><b>Just context</b><span>Corpus fits in the window. No system to build.</span></div>
+          <div class="rung"><b>Pipeline RAG</b><span>Retrieve → answer, code-driven. Spans naive to advanced.</span></div>
+          <div class="rung"><b>Agentic RAG</b><span>Model steers its own searching.</span></div>
+          <div class="rung"><b>Single agent + tools</b><span>Model acts, code sets the bounds.</span></div>
+          <div class="rung"><b>Multi-agent</b><span>Only for context isolation or true parallelism.</span></div>
+        </div>
+        <div class="ladder-label">complexity must be earned →</div>
+        <div class="dial">
+          <b>Dial 2 — retrieval sophistication.</b> A separate axis, turned inside the blocks (indexing-retrieval, query-processing) — not by switching archetypes. Any RAG rung can use any level, and each escalation must be earned the same way:
+          <div class="chips">
+            <span class="chip">in-context</span><span class="chip-arrow">→</span>
+            <span class="chip">keyword / vector</span><span class="chip-arrow">→</span>
+            <span class="chip">hybrid + rerank</span><span class="chip-arrow">→</span>
+            <span class="chip">multi-stage pipeline</span><span class="chip-arrow">→</span>
+            <span class="chip">graph index</span>
+          </div>
+          <div style="margin-top:9px">So <b>“Advanced RAG”</b> = Pipeline RAG with this dial turned up, and <b>“Graph RAG”</b> = a graph index under Pipeline <i>or</i> Agentic RAG — they're combinations, not missing rungs.</div>
+        </div>
+      </div>
+      <div class="connector"></div>
+
+      <div class="node decision">
+        <h3><span class="stage-no">5</span> Work the block manifest <span class="badge decision">decision × per block</span></h3>
+        <p>The archetype lists which blocks you owe and its default option for each. For every block: accept the default consciously, or open the block → answer its decision criteria → pick an option (they're ordered simplest-first) → record the choice <i>and the rationale</i>.</p>
+        <ul>
+          <li>Vendor/tool choices come only from each block's dated “Current picks.”</li>
+          <li>Anything compensating for current model weakness gets tagged as <b>scaffolding</b> — expected to be deleted, not maintained.</li>
+        </ul>
+      </div>
+      <div class="connector"></div>
+
+      <div class="node output">
+        <h3><span class="stage-no">6</span> Design doc + diagram <span class="badge output">output</span></h3>
+        <p>Assembled from the archetype's checklist: problem statement up top, every block choice with its rationale, failure modes with detection, the eval plan, and a customized copy of the archetype's HTML diagram.</p>
+      </div>
+      <div class="connector"></div>
+
+      <div class="node">
+        <h3><span class="stage-no">7</span> Build, then evaluate</h3>
+        <p>Evals are automated scoring <i>plus</i> reading real transcripts — a felt “off” is a finding, never overruled by a green dashboard. When an eval shows the simpler choice failing on the real problem, follow the purple line: climb one rung, re-run the affected block decisions, update the doc.</p>
+      </div>
+
+      <div class="loop-fallback">↩ Feedback loop: an eval shows the simpler rung failing → climb exactly one rung (back to stages 4–5) and re-decide the affected blocks.</div>
+    </div>
+  </div>
+
+  <h2>Where the decisions live</h2>
+  <p class="h2-note">Stage 5 fans out into the 14 blocks. Each block owns exactly one question.</p>
+  <div class="groups">
+    <div class="group">
+      <h3>RAG blocks</h3>
+      <dl>
+        <dt>ingestion-pipeline</dt><dd>How does content get in, and stay fresh?</dd>
+        <dt>chunking-strategy</dt><dd>What unit of content should be retrievable?</dd>
+        <dt>indexing-retrieval</dt><dd>How do we find the right content — keyword, vector, hybrid, or a graph index?</dd>
+        <dt>query-processing</dt><dd>Does the query need rewriting, routing, or decomposition first?</dd>
+        <dt>generation-grounding</dt><dd>How does the answer stay tied to sources — citations, refusals?</dd>
+      </dl>
+    </div>
+    <div class="group">
+      <h3>Agent blocks</h3>
+      <dl>
+        <dt>agent-orchestration</dt><dd>Who decides what happens next — code or the model?</dd>
+        <dt>tool-design</dt><dd>What actions does the model get, and on what contract?</dd>
+        <dt>memory-state</dt><dd>What persists across turns and sessions, and where?</dd>
+        <dt>context-management</dt><dd>What's the token budget, and what gets compacted or dropped?</dd>
+      </dl>
+    </div>
+    <div class="group">
+      <h3>Cross-cutting blocks</h3>
+      <dl>
+        <dt>experience-adoption</dt><dd>How does this land on people — interruptions, legibility, trust, autonomy ladder?</dd>
+        <dt>delivery-surface</dt><dd>Where does this meet its users — their existing tools, or a surface we build?</dd>
+        <dt>evals</dt><dd>How do we know it works — the eval pipeline, scoring, and transcript review?</dd>
+        <dt>guardrails-safety</dt><dd>What must never happen, and what enforces that?</dd>
+        <dt>observability</dt><dd>When it misbehaves, can we see why?</dd>
+        <dt>cost-latency-models</dt><dd>Which model, at what cost per task, at what speed?</dd>
+      </dl>
+    </div>
+  </div>
+
+  <h2>Build status</h2>
+  <div class="status">
+    <div class="done">
+      <h3>✓ Built</h3>
+      <ul>
+        <li>PRINCIPLES.md (the philosophy, distilled)</li>
+        <li>blocks/_TEMPLATE.md (the enforced skeleton)</li>
+        <li>README.md (the front door)</li>
+        <li>All 15 blocks</li>
+        <li>All 4 archetypes + their HTML diagrams</li>
+        <li>intake/design-questionnaire.md</li>
+        <li>The /new-design skill (md + HTML output)</li>
+        <li>This walkthrough page</li>
+      </ul>
+    </div>
+    <div>
+      <h3>→ Up next</h3>
+      <ul>
+        <li>git init + .gitignore</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="questions">
+    <span class="kicker">The questions the kitchen keeps asking</span>
+    <ul>
+      <li>Are we solving the real problem, or the one that was easiest to state?</li>
+      <li>Is this system working for the user, or demanding something from them?</li>
+      <li>Will the people this is for actually trust it, use it, and make it theirs?</li>
+      <li>What is this system perceiving about the person — and what is it missing?</li>
+      <li>Did we choose this, or did we just not decide?</li>
+      <li>What is the simplest system that solves the root problem — and have we proven it insufficient?</li>
+      <li>Does this decision need a model, or are we just avoiding writing the code?</li>
+      <li>If the model were twice as capable, would this component still exist?</li>
+      <li>How does this fail, how would we know, and who gets hurt?</li>
+    </ul>
+  </div>
+</main>
+</body>
+</html>

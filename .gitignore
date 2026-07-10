@@ -1,0 +1,16 @@
+# Local-only working docs — never commit
+CLAUDE.md
+PLAN.md
+notes/
+
+# Environment / secrets
+.env
+.env.local
+.env.*.local
+
+# Claude Code local config — but the /new-design skill IS part of the library
+.claude/*
+!.claude/skills/
+
+# OS noise
+.DS_Store

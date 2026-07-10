@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multi-Agent Workflow — Architecture</title>
+<style>
+  :root {
+    --bg: #faf9f7; --card: #ffffff; --text: #1c1917; --muted: #78716c;
+    --border: #e7e5e4; --accent: #4f46e5; --accent-soft: #4f46e514;
+    --decision: #b45309; --decision-soft: #f59e0b18;
+    --gate: #b91c1c; --gate-soft: #dc262614;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #131211; --card: #1c1b1a; --text: #e7e5e4; --muted: #a8a29e;
+      --border: #2f2d2b; --accent: #818cf8; --accent-soft: #818cf818;
+      --decision: #fbbf24; --decision-soft: #fbbf2414;
+      --gate: #f87171; --gate-soft: #f8717114;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--bg); color: var(--text); font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 44px 20px 72px; }
+  main { max-width: 1020px; margin: 0 auto; }
+  .kicker { display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+  h1 { font-size: 1.7rem; letter-spacing: -0.02em; }
+  .subtitle { color: var(--muted); margin-top: 8px; max-width: 68ch; }
+  .rungs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 14px; font-size: .76rem; color: var(--muted); }
+  .rung { border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; }
+  .rung.current { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); font-weight: 700; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: .76rem; color: var(--muted); margin: 22px 0 2px; }
+  .key { display: inline-flex; align-items: center; gap: 6px; }
+  .sw { width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid var(--border); background: var(--card); }
+  .sw.llm { background: var(--accent-soft); border-color: var(--accent); }
+  .sw.gate { border-color: var(--gate); background: var(--gate-soft); }
+  .lane { margin-top: 18px; border: 1px solid var(--border); border-radius: 14px; padding: 16px; background: var(--card); }
+  .lane h2 { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); }
+  .lane.opt { border-style: dashed; }
+  .opt-tag { font-size: .62rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); border: 1px dashed var(--border); border-radius: 999px; padding: 1px 8px; margin-left: 8px; }
+  .comp.opt { border-style: dashed; }
+  .lane-note { font-size: .82rem; color: var(--muted); margin: 4px 0 10px; }
+  .flow { display: flex; align-items: stretch; gap: 8px; overflow-x: auto; padding: 6px 2px; }
+  .comp { flex: none; width: 154px; border: 1.5px solid var(--border); border-radius: 10px; padding: 10px 12px; background: var(--bg); }
+  .comp b { display: block; font-size: .84rem; }
+  .comp span { font-size: .73rem; color: var(--muted); line-height: 1.35; }
+  .comp.llm { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); }
+  .comp.gate { border-color: color-mix(in srgb, var(--gate) 60%, var(--border)); background: var(--gate-soft); }
+  .comp.store { border-style: double; border-width: 3.5px; }
+  .arrow { flex: none; align-self: center; display: flex; flex-direction: column; align-items: center; color: var(--muted); min-width: 40px; }
+  .arrow small { font-size: .64rem; max-width: 90px; text-align: center; line-height: 1.2; margin-bottom: 1px; }
+  .workers { flex: none; display: flex; flex-direction: column; gap: 8px; }
+  .worker { position: relative; border: 2px solid color-mix(in srgb, var(--accent) 40%, var(--border)); border-radius: 12px; padding: 10px 12px; background: var(--card); width: 250px; }
+  .worker b { display: block; font-size: .84rem; }
+  .worker span { font-size: .72rem; color: var(--muted); line-height: 1.35; }
+  .worker .scope { display: inline-block; margin-top: 5px; font-size: .64rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--gate); background: var(--gate-soft); border-radius: 999px; padding: 1px 8px; }
+  .noline { margin-top: 4px; font-size: .72rem; color: var(--gate); text-align: center; font-style: italic; }
+  .xcut { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-top: 8px; }
+  .xcut .comp { width: auto; }
+  .callout { margin-top: 18px; padding: 12px 16px; border-left: 3px solid var(--decision); background: var(--decision-soft); border-radius: 0 10px 10px 0; font-size: .88rem; }
+  .varchips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .varchip { border: 1px dashed var(--border); border-radius: 999px; padding: 4px 12px; font-size: .77rem; color: var(--muted); }
+  .vartitle { margin-top: 20px; font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <span class="kicker">System Design Kitchen — Archetype</span>
+  <h1>Multi-Agent Workflow</h1>
+  <p class="subtitle">An orchestrator decomposes the task and delegates to workers with isolated contexts and scoped tools. Two honest justifications only: context overflow despite externalized notes, or true parallelism.</p>
+  <div class="rungs">
+    <span class="rung">Just context</span>›<span class="rung">Pipeline RAG</span>›<span class="rung">Agentic RAG</span>›<span class="rung">Single agent + tools</span>›<span class="rung current">Multi-agent</span>
+  </div>
+
+  <div class="legend">
+    <span class="key"><span class="sw"></span> code decides</span>
+    <span class="key"><span class="sw llm"></span> model call / decision</span>
+    <span class="key"><span class="sw gate"></span> scoped / gated</span>
+    <span class="key"><span class="sw" style="border-style:dashed"></span> optional</span>
+    <span class="key"><span class="sw" style="border-width:3.5px;border-style:double"></span> store</span>
+  </div>
+
+  <div class="lane">
+    <h2>Task path</h2>
+    <p class="lane-note">The orchestrator owns shared state and decomposition. Each worker runs its own bounded loop (see single-agent-tools.html) against an explicit contract.</p>
+    <div class="flow">
+      <div class="comp"><b>Trigger</b><span>user request · event · schedule</span></div>
+      <div class="arrow"><small>task</small>→</div>
+      <div class="comp llm"><b>Orchestrator</b><span>frames · decomposes · dispatches · owns shared state</span></div>
+      <div class="arrow"><small>contracts: input · output · budget</small>→</div>
+      <div class="workers">
+        <div class="worker"><b>Worker: research</b><span>isolated context · bounded loop</span><span class="scope">tools: read-only search</span></div>
+        <div class="worker"><b>Worker: builder</b><span>isolated context · bounded loop</span><span class="scope">tools: write, scoped to subtask</span></div>
+        <div class="worker"><b>Worker: reviewer</b><span>checks another's output pre-gate</span><span class="scope">tools: read-only</span></div>
+        <div class="noline">✕ workers never coordinate peer-to-peer</div>
+      </div>
+      <div class="arrow"><small>results</small>→</div>
+      <div class="comp llm"><b>Reconcile</b><span>conflicts · gaps · duplicated work → iterate or accept</span></div>
+      <div class="arrow"><small>coherent result</small>→</div>
+      <div class="comp"><b>Synthesize + log</b><span>outcome + consolidated action log across all agents</span></div>
+      <div class="arrow">→</div>
+      <div class="comp store"><b>Shared state</b><span>orchestrator's store is the single source of truth</span></div>
+    </div>
+  </div>
+
+  <div class="lane opt">
+    <h2>Ingestion path — asynchronous <span class="opt-tag">optional — only if workers search a corpus</span></h2>
+    <p class="lane-note">One shared data plane; retrieval mounts as a tool inside whichever workers need it, ACL-scoped per worker's least-privilege tool set.</p>
+    <div class="flow">
+      <div class="comp opt"><b>Sources</b><span>CMS · git markdown · drives · DBs (publish-state filtered)</span></div>
+      <div class="arrow"><small>raw docs</small>→</div>
+      <div class="comp opt"><b>Parse + OCR</b><span>per-format ladder: native → structure-aware → OCR/vision</span></div>
+      <div class="arrow"><small>text</small>→</div>
+      <div class="comp opt"><b>Normalize</b><span>one format + source URI · timestamps · ACLs</span></div>
+      <div class="arrow"><small>clean docs</small>→</div>
+      <div class="comp opt"><b>Chunk</b><span>structure-aware; parent pointers</span></div>
+      <div class="arrow"><small>chunks</small>→</div>
+      <div class="comp opt store"><b>Index</b><span>shared across workers; retrieval scoped per worker</span></div>
+    </div>
+  </div>
+
+  <div class="lane">
+    <h2>Cross-cutting — the coordination tax, paid up front</h2>
+    <div class="xcut">
+      <div class="comp"><b>Cross-agent traces</b><span>one trace tree spanning orchestrator and workers — the debugging tax doubles here</span></div>
+      <div class="comp"><b>Coordination evals</b><span>dropped-work and duplicated-work detection as their own eval category</span></div>
+      <div class="comp gate"><b>Budgets × N</b><span>per-worker and total-task caps; cost multiplies per agent</span></div>
+      <div class="comp gate"><b>Least privilege per context</b><span>a worker reading untrusted content gets no high-risk tools</span></div>
+    </div>
+  </div>
+
+  <div class="callout">
+    <b>Scaffolding warning:</b> this archetype's justifications erode with every model generation (bigger windows, better long-horizon coherence). Re-run the “would a single agent do this now?” eval periodically — expect to descend, not just climb.
+  </div>
+
+  <p class="vartitle">Common variations (block dials, not new archetypes)</p>
+  <div class="varchips">
+    <span class="varchip">Parallel fan-out — identical worker over N items</span>
+    <span class="varchip">Research orchestration — read-only explorers + synthesis</span>
+    <span class="varchip">Specialist workers — roles with distinct tool scopes</span>
+    <span class="varchip">Reviewer pattern — a worker as the pre-gate check</span>
+  </div>
+</main>
+</body>
+</html>

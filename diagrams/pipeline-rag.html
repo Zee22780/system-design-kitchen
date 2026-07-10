@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pipeline RAG — Architecture</title>
+<style>
+  :root {
+    --bg: #faf9f7; --card: #ffffff; --text: #1c1917; --muted: #78716c;
+    --border: #e7e5e4; --accent: #4f46e5; --accent-soft: #4f46e514;
+    --decision: #b45309; --decision-soft: #f59e0b18;
+    --gate: #b91c1c; --gate-soft: #dc262614;
+    --output: #15803d; --output-soft: #16a34a14;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #131211; --card: #1c1b1a; --text: #e7e5e4; --muted: #a8a29e;
+      --border: #2f2d2b; --accent: #818cf8; --accent-soft: #818cf818;
+      --decision: #fbbf24; --decision-soft: #fbbf2414;
+      --gate: #f87171; --gate-soft: #f8717114;
+      --output: #4ade80; --output-soft: #4ade8012;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--bg); color: var(--text); font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 44px 20px 72px; }
+  main { max-width: 1020px; margin: 0 auto; }
+  .kicker { display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+  h1 { font-size: 1.7rem; letter-spacing: -0.02em; }
+  .subtitle { color: var(--muted); margin-top: 8px; max-width: 68ch; }
+  .rungs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 14px; font-size: .76rem; color: var(--muted); }
+  .rung { border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; }
+  .rung.current { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); font-weight: 700; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: .76rem; color: var(--muted); margin: 22px 0 2px; }
+  .key { display: inline-flex; align-items: center; gap: 6px; }
+  .sw { width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid var(--border); background: var(--card); }
+  .sw.llm { background: var(--accent-soft); border-color: var(--accent); }
+  .sw.opt { border-style: dashed; }
+  .sw.gate { border-color: var(--gate); background: var(--gate-soft); }
+  .lane { margin-top: 18px; border: 1px solid var(--border); border-radius: 14px; padding: 16px; background: var(--card); }
+  .lane h2 { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); }
+  .lane-note { font-size: .82rem; color: var(--muted); margin: 4px 0 10px; }
+  .flow { display: flex; align-items: stretch; gap: 8px; overflow-x: auto; padding: 6px 2px; }
+  .comp { flex: none; width: 148px; border: 1.5px solid var(--border); border-radius: 10px; padding: 10px 12px; background: var(--bg); }
+  .comp b { display: block; font-size: .84rem; }
+  .comp span { font-size: .73rem; color: var(--muted); line-height: 1.35; }
+  .comp.llm { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); }
+  .comp.opt { border-style: dashed; }
+  .comp.gate { border-color: color-mix(in srgb, var(--gate) 60%, var(--border)); background: var(--gate-soft); }
+  .comp.store { border-style: double; border-width: 3.5px; }
+  .arrow { flex: none; align-self: center; display: flex; flex-direction: column; align-items: center; color: var(--muted); min-width: 40px; }
+  .arrow small { font-size: .64rem; max-width: 84px; text-align: center; line-height: 1.2; margin-bottom: 1px; }
+  .xcut { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-top: 8px; }
+  .xcut .comp { width: auto; }
+  .callout { margin-top: 18px; padding: 12px 16px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 10px 10px 0; font-size: .88rem; }
+  .varchips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .varchip { border: 1px dashed var(--border); border-radius: 999px; padding: 4px 12px; font-size: .77rem; color: var(--muted); }
+  .vartitle { margin-top: 20px; font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <span class="kicker">System Design Kitchen — Archetype</span>
+  <h1>Pipeline RAG</h1>
+  <p class="subtitle">Code-driven retrieve → answer. The flow is fixed; the model is called at defined steps. Spans naive → advanced — “Advanced RAG” is this same shape with block dials turned up.</p>
+  <div class="rungs">
+    <span class="rung">Just context</span>›<span class="rung current">Pipeline RAG</span>›<span class="rung">Agentic RAG</span>›<span class="rung">Single agent + tools</span>›<span class="rung">Multi-agent</span>
+  </div>
+
+  <div class="legend">
+    <span class="key"><span class="sw"></span> code decides</span>
+    <span class="key"><span class="sw llm"></span> model call</span>
+    <span class="key"><span class="sw opt"></span> optional block</span>
+    <span class="key"><span class="sw gate"></span> guardrail / gate</span>
+    <span class="key"><span class="sw" style="border-width:3.5px;border-style:double"></span> store</span>
+  </div>
+
+  <div class="lane">
+    <h2>Query path — synchronous</h2>
+    <p class="lane-note">A human is waiting. One LLM call in the hot path at defaults — keep it that way until evals force otherwise.</p>
+    <div class="flow">
+      <div class="comp"><b>User query</b><span>from the delivery surface (existing tools first)</span></div>
+      <div class="arrow"><small>raw query</small>→</div>
+      <div class="comp opt llm"><b>Query processing</b><span>optional: rewrite refs, route corpus — earn it via evals</span></div>
+      <div class="arrow"><small>clean query</small>→</div>
+      <div class="comp gate"><b>Retrieve + ACL filter</b><span>top-k from index; access control here, never in the prompt</span></div>
+      <div class="arrow"><small>top-k chunks</small>→</div>
+      <div class="comp"><b>Assemble prompt</b><span>grounded contract + parent-section context</span></div>
+      <div class="arrow"><small>context</small>→</div>
+      <div class="comp llm"><b>Generate</b><span>answer with inline citations + tuned refusal</span></div>
+      <div class="arrow"><small>draft answer</small>→</div>
+      <div class="comp"><b>Validate citations</b><span>in code — never trust unvalidated targets</span></div>
+      <div class="arrow"><small>verified answer</small>→</div>
+      <div class="comp"><b>Answer + sources</b><span>refusals logged as content-gap signal</span></div>
+    </div>
+  </div>
+
+  <div class="lane">
+    <h2>Ingestion path — asynchronous</h2>
+    <p class="lane-note">Runs on the sync cadence; owns freshness. Parse quality is won or lost here — audit samples before building downstream.</p>
+    <div class="flow">
+      <div class="comp"><b>Sources</b><span>CMS · git markdown · drives · DBs (publish-state filtered)</span></div>
+      <div class="arrow"><small>raw docs</small>→</div>
+      <div class="comp"><b>Parse + OCR</b><span>per-format ladder: native → structure-aware → OCR/vision</span></div>
+      <div class="arrow"><small>text</small>→</div>
+      <div class="comp"><b>Normalize</b><span>one format + source URI · timestamps · ACLs</span></div>
+      <div class="arrow"><small>clean docs</small>→</div>
+      <div class="comp"><b>Chunk</b><span>structure-aware; parent pointers; never split tables</span></div>
+      <div class="arrow"><small>chunks</small>→</div>
+      <div class="comp store"><b>Index</b><span>vector and/or keyword; versioned with the embedding model</span></div>
+    </div>
+  </div>
+
+  <div class="lane">
+    <h2>Cross-cutting — built alongside, not after</h2>
+    <div class="xcut">
+      <div class="comp"><b>Evals pipeline</b><span>retrieval recall measured separately from answer quality; known-answer + unanswerable sets; transcript reviews</span></div>
+      <div class="comp"><b>Observability</b><span>log query, retrieved chunks, and answer per request — “which stage failed” must be answerable</span></div>
+      <div class="comp gate"><b>Guardrails</b><span>ACL filtering in retrieval; PII scrubbing at ingestion and logging boundaries</span></div>
+      <div class="comp"><b>Cost & latency</b><span>prompt caching on; per-query budget; latency allocated per stage</span></div>
+    </div>
+  </div>
+
+  <div class="callout">
+    <b>Escalation is earned:</b> every dial-up — hybrid + rerank, graph index, verification pass — needs an eval showing the simpler setting failing. When queries need <i>iterative</i> search (the next search depends on the last result), leave for Agentic RAG.
+  </div>
+
+  <p class="vartitle">Common variations (block dials, not new archetypes)</p>
+  <div class="varchips">
+    <span class="varchip">Advanced RAG — hybrid + rerank, query processing on</span>
+    <span class="varchip">Graph RAG — graph index composed with chunks</span>
+    <span class="varchip">Conversational — + memory, reference resolution</span>
+    <span class="varchip">Multi-corpus — routing with fall-through</span>
+    <span class="varchip">User-authored corpus — editorial gates + content-gap loop</span>
+  </div>
+</main>
+</body>
+</html>
