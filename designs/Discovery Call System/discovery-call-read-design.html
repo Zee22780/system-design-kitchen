@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Discovery Call Read — Architecture &amp; Design</title>
+<style>
+  :root {
+    --bg: #faf9f7; --card: #ffffff; --text: #1c1917; --muted: #78716c;
+    --border: #e7e5e4; --accent: #4f46e5; --accent-soft: #4f46e514;
+    --decision: #b45309; --decision-soft: #f59e0b18;
+    --gate: #b91c1c; --gate-soft: #dc262614;
+    --output: #15803d; --output-soft: #16a34a14;
+    --loop: #9333ea;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #131211; --card: #1c1b1a; --text: #e7e5e4; --muted: #a8a29e;
+      --border: #2f2d2b; --accent: #818cf8; --accent-soft: #818cf818;
+      --decision: #fbbf24; --decision-soft: #fbbf2414;
+      --gate: #f87171; --gate-soft: #f8717114;
+      --output: #4ade80; --output-soft: #4ade8012;
+      --loop: #c084fc;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--bg); color: var(--text); font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 44px 20px 72px; }
+  main { max-width: 1020px; margin: 0 auto; }
+  .kicker { display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+  h1 { font-size: 1.7rem; letter-spacing: -0.02em; }
+  .subtitle { color: var(--muted); margin-top: 8px; max-width: 68ch; }
+  .meta { font-size: .78rem; color: var(--muted); margin-top: 10px; }
+  .rungs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 14px; font-size: .76rem; color: var(--muted); }
+  .rung { border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; }
+  .rung.current { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); font-weight: 700; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: .76rem; color: var(--muted); margin: 22px 0 2px; }
+  .key { display: inline-flex; align-items: center; gap: 6px; }
+  .sw { width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid var(--border); background: var(--card); }
+  .sw.llm { background: var(--accent-soft); border-color: var(--accent); }
+  .sw.opt { border-style: dashed; }
+  .sw.gate { border-color: var(--gate); background: var(--gate-soft); }
+  .lane { margin-top: 18px; border: 1px solid var(--border); border-radius: 14px; padding: 16px; background: var(--card); }
+  .lane h2 { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); }
+  .lane.future { border-style: dashed; }
+  .lane.future h2 { color: var(--muted); }
+  .lane-note { font-size: .82rem; color: var(--muted); margin: 4px 0 10px; }
+  .flow { display: flex; align-items: stretch; gap: 8px; overflow-x: auto; padding: 6px 2px; }
+  .comp { flex: none; width: 148px; border: 1.5px solid var(--border); border-radius: 10px; padding: 10px 12px; background: var(--bg); }
+  .comp b { display: block; font-size: .84rem; }
+  .comp span { font-size: .73rem; color: var(--muted); line-height: 1.35; }
+  .comp.llm { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); }
+  .comp.opt { border-style: dashed; }
+  .comp.gate { border-color: color-mix(in srgb, var(--gate) 60%, var(--border)); background: var(--gate-soft); }
+  .comp.store { border-style: double; border-width: 3.5px; }
+  .comp.out { border-color: color-mix(in srgb, var(--output) 55%, var(--border)); background: var(--output-soft); }
+  .branch { flex: none; display: flex; flex-direction: column; gap: 8px; justify-content: center; }
+  .arrow { flex: none; align-self: center; display: flex; flex-direction: column; align-items: center; color: var(--muted); min-width: 40px; }
+  .arrow small { font-size: .64rem; max-width: 84px; text-align: center; line-height: 1.2; margin-bottom: 1px; }
+  .xcut { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-top: 8px; }
+  .xcut .comp { width: auto; }
+  .callout { margin-top: 18px; padding: 12px 16px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 10px 10px 0; font-size: .88rem; }
+  .callout.limit { border-left-color: var(--gate); background: var(--gate-soft); }
+  .varchips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .varchip { border: 1px dashed var(--border); border-radius: 999px; padding: 4px 12px; font-size: .77rem; color: var(--muted); }
+  .vartitle { margin-top: 20px; font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  /* ---- architecture topology ---- */
+  .archwrap { margin-top: 18px; border: 1px solid var(--border); border-radius: 14px; padding: 16px 16px 18px; background: var(--card); overflow-x: auto; }
+  .arch { display: grid; grid-template-columns: 1fr 46px 1fr 0.94fr; gap: 9px 0; align-items: stretch; min-width: 700px; }
+  .plane-hdr { font-size: .68rem; text-transform: uppercase; letter-spacing: .085em; color: var(--accent); padding: 0 8px 6px; font-weight: 700; }
+  .plane-hdr.muted { color: var(--muted); }
+  .gut { border-left: 2px dashed color-mix(in srgb, var(--muted) 45%, transparent); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: .8rem; margin: -5px 0; }
+  .gut.nb { border-left: none; margin: 0; }
+  .anode { border: 1.5px solid var(--border); border-radius: 10px; padding: 9px 12px; background: var(--bg); margin: 0 8px; }
+  .anode b { display: block; font-size: .82rem; }
+  .anode span { display: block; font-size: .71rem; color: var(--muted); line-height: 1.35; margin-top: 2px; }
+  .anode span b, .supervise span b, .lane-note b { display: inline; color: var(--text); }
+  .anode.model { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); }
+  .anode.gate { border-color: color-mix(in srgb, var(--gate) 60%, var(--border)); background: var(--gate-soft); }
+  .anode.out { border-color: color-mix(in srgb, var(--output) 55%, var(--border)); background: var(--output-soft); }
+  .anode.store { border-style: double; border-width: 3.5px; display: flex; flex-direction: column; justify-content: center; }
+  .pair { display: flex; gap: 8px; margin: 0 8px; }
+  .pair .anode { margin: 0; flex: 1; }
+  .toStore { display: flex; align-items: center; justify-content: flex-end; padding-right: 4px; color: var(--muted); font-size: .68rem; gap: 4px; }
+  .archdiv { grid-column: 1 / -1; border-top: 1px dashed var(--border); margin: 6px 0 2px; }
+  .supervise { border: 1.5px dashed color-mix(in srgb, var(--accent) 50%, var(--border)); background: var(--accent-soft); border-radius: 10px; padding: 10px 14px; margin: 0 8px; min-width: 684px; }
+  .supervise b { display: block; font-size: .82rem; }
+  .supervise span { display: block; font-size: .71rem; color: var(--muted); line-height: 1.45; margin-top: 3px; }
+  .superarrows { display: flex; justify-content: space-evenly; color: var(--accent); font-size: .95rem; padding: 3px 0 5px; margin: 0 8px; min-width: 684px; opacity: .75; }
+  .loop-row { grid-column: 1 / -1; margin: 8px 4px 0; border: 2px dashed var(--loop); border-top: none; border-radius: 0 0 12px 12px; padding: 9px 14px 7px; color: var(--loop); font-size: .78rem; display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; }
+  .loop-row b { font-weight: 700; }
+  .loop-row .up { white-space: nowrap; font-weight: 700; }
+  @media (max-width: 720px) {
+    .archwrap { padding: 14px 12px 16px; }
+    .arch { min-width: 560px; }
+  }
+
+  .sechead { margin-top: 40px; padding-top: 22px; border-top: 1px solid var(--border); }
+  .sechead h2 { font-size: 1.12rem; letter-spacing: -0.01em; color: var(--text); text-transform: none; }
+  .sechead p { color: var(--muted); font-size: .86rem; margin-top: 5px; max-width: 72ch; }
+  .problem { margin-top: 14px; padding: 18px 20px; border: 1.5px solid color-mix(in srgb, var(--accent) 45%, var(--border)); background: var(--accent-soft); border-radius: 12px; font-size: 1.02rem; line-height: 1.5; }
+  .tablewrap { overflow-x: auto; margin-top: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); }
+  table { border-collapse: collapse; width: 100%; font-size: .82rem; min-width: 620px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  th { color: var(--accent); font-size: .7rem; text-transform: uppercase; letter-spacing: .07em; font-weight: 700; white-space: nowrap; }
+  td b { font-weight: 700; }
+  .tag { display: inline-block; font-size: .68rem; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); white-space: nowrap; }
+  .tag.dev { border-color: color-mix(in srgb, var(--decision) 55%, var(--border)); color: var(--decision); background: var(--decision-soft); }
+  .tag.ok { border-color: color-mix(in srgb, var(--output) 45%, var(--border)); color: var(--output); background: var(--output-soft); }
+  .tag.no { border-color: color-mix(in srgb, var(--gate) 55%, var(--border)); color: var(--gate); background: var(--gate-soft); }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-top: 12px; }
+  .cards .comp { width: auto; }
+  ul.tight { margin: 10px 0 0 18px; font-size: .88rem; }
+  ul.tight li { margin-bottom: 5px; }
+  .budget { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 12px; }
+  .bcard { border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: var(--card); }
+  .bcard .n { font-size: 1.32rem; font-weight: 700; letter-spacing: -0.02em; color: var(--accent); }
+  .bcard .l { font-size: .73rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin-bottom: 4px; }
+  .bcard .w { font-size: .76rem; color: var(--muted); margin-top: 5px; line-height: 1.4; }
+  footer { margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--border); font-size: .78rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <span class="kicker">System Design Kitchen — Project Design</span>
+  <h1>Discovery Call Read</h1>
+  <p class="subtitle">Turning the signals already present in a coaching discovery call into a read the coach can act on — before the follow-up window closes.</p>
+  <p class="meta">Archetype: <b>Pipeline RAG</b> · 2026-07-28 · design complete, build not started · autonomy rung 1 (suggest)</p>
+  <div class="rungs">
+    <span class="rung">Just context</span>›<span class="rung current">Pipeline RAG</span>›<span class="rung">Agentic RAG</span>›<span class="rung">Single agent + tools</span>›<span class="rung">Multi-agent</span>
+  </div>
+
+  <div class="problem">
+    <b>How do we make the signals already present in a discovery call actionable within the follow-up window, so that warm prospects stop drifting into “I need to think about it”?</b>
+  </div>
+
+  <div class="legend">
+    <span class="key"><span class="sw"></span> code decides</span>
+    <span class="key"><span class="sw llm"></span> model call</span>
+    <span class="key"><span class="sw opt"></span> designed, not built</span>
+    <span class="key"><span class="sw gate"></span> guardrail / hard gate</span>
+    <span class="key"><span class="sw" style="border-width:3.5px;border-style:double"></span> store</span>
+    <span class="key"><span class="sw" style="border-style:dashed;border-color:var(--loop);background:transparent"></span> feedback loop</span>
+  </div>
+
+  <div class="sechead" style="margin-top:26px;padding-top:0;border-top:none">
+    <h2>System architecture</h2>
+    <p>The topology. Code owns the spine; the model is called out to and returns. The flow crosses the dashed boundary six times and the model never holds control — that crossing pattern <i>is</i> the design's central claim. The flow lanes below expand each path in order.</p>
+  </div>
+
+  <div class="archwrap">
+    <div class="supervise">
+      <b>Evaluation + Observability</b>
+      <span>Watches three stages, not just the endpoint — <b>Analyzing</b> (evidence-span precision/recall) · <b>Signal reading</b> (accuracy, calibration, and the paired-slice invariance suite, where a slice gap fails the build) · <b>Generate → Validate</b> (faithfulness, citation accuracy, false-refusal balance). Traces are what make “why did it call her cold?” answerable <i>by the coach</i>, not only by an engineer. Fixtures: label-first synthetic corpus · held-out set · planted confounders.</span>
+    </div>
+    <div class="superarrows"><span>↓</span><span>↓</span><span>↓</span></div>
+
+    <div class="arch">
+      <div class="plane-hdr" style="grid-column:1;grid-row:1">Code plane — deterministic</div>
+      <div class="gut nb" style="grid-column:2;grid-row:1"></div>
+      <div class="plane-hdr" style="grid-column:3;grid-row:1">Model plane — 3 calls</div>
+      <div class="plane-hdr muted" style="grid-column:4;grid-row:1">Stores</div>
+
+      <div class="anode store" style="grid-column:4;grid-row:2/5"><b>Raw transcripts</b><span><b>The system of record.</b> Stored before anything is derived from them, so a changed signal schema is a re-run — not a data loss.</span></div>
+      <div class="anode store" style="grid-column:4;grid-row:5/12"><b>Signal profiles + outcomes</b><span>Postgres + pgvector · profile · follow-up used · <b>outcome label</b> · a derived, rebuildable layer · rows scoped by <code>coach_id</code> at the storage layer, never in the prompt</span></div>
+
+      <div class="anode" style="grid-column:1;grid-row:2"><b>Transcript in</b><span>async job · no human waiting</span></div>
+      <div class="gut" style="grid-column:2;grid-row:2">→</div>
+      <div class="toStore" style="grid-column:3;grid-row:2">stored raw ──►</div>
+
+      <div class="anode" style="grid-column:1;grid-row:3"><b>Ingest + parse</b><span>diarization · turn segmentation · turn indices — what the quote gate later matches against</span></div>
+      <div class="gut" style="grid-column:2;grid-row:3"></div>
+      <div style="grid-column:3;grid-row:3"></div>
+
+      <div class="anode" style="grid-column:1;grid-row:4/7"><b>Orchestrator</b><span>schema validation between every call · ≥2 evidence or fail closed · confidence computed here, from evidence count and type — never asserted by the model</span></div>
+      <div class="gut" style="grid-column:2;grid-row:4">→</div>
+      <div class="anode model" style="grid-column:3;grid-row:4"><b>Analyzing</b><span>what signals are present, what they mean — <b>and what argues against them</b>. Returns supporting <i>and</i> undermining evidence, both as verbatim spans.</span></div>
+
+      <div class="gut" style="grid-column:2;grid-row:5">→</div>
+      <div class="anode model" style="grid-column:3;grid-row:5"><b>Signal reading + temperature</b><span>cold / warm / hot from the signal profile — never from affect</span></div>
+
+      <div class="gut" style="grid-column:2;grid-row:6"></div>
+      <div class="toStore" style="grid-column:3;grid-row:6">write profile ──►</div>
+
+      <div class="anode" style="grid-column:1;grid-row:7"><b>Retrieve analogues</b><span>vector query on the profile · coach-scoped filter · self excluded</span></div>
+      <div class="gut" style="grid-column:2;grid-row:7"></div>
+      <div class="toStore" style="grid-column:3;grid-row:7">◄── past profile → follow-up → outcome</div>
+
+      <div class="anode" style="grid-column:1;grid-row:8"><b>Assemble prompt</b><span>grounding contract + this call's signals + retrieved outcomes</span></div>
+      <div class="gut" style="grid-column:2;grid-row:8">→</div>
+      <div class="anode model" style="grid-column:3;grid-row:8"><b>Generate</b><span>temperature · the why (quoted) · <b>what would make this read wrong</b> · matched next move (sourced)</span></div>
+
+      <div class="anode gate" style="grid-column:1;grid-row:9"><b>Validate</b><span>verbatim quote match in code · unmatched → regenerate once → degrade. <b>The last line of defense is here, not in the model.</b></span></div>
+      <div class="gut" style="grid-column:2;grid-row:9"></div>
+      <div style="grid-column:3;grid-row:9"></div>
+
+      <div class="anode" style="grid-column:1;grid-row:10"><b>Route</b><span>window decay computed in code — not temperature</span></div>
+      <div class="gut" style="grid-column:2;grid-row:10"></div>
+      <div style="grid-column:3;grid-row:10"></div>
+
+      <div class="pair" style="grid-column:1;grid-row:11">
+        <div class="anode out"><b>Push</b><span>≤30 min · window closing</span></div>
+        <div class="anode out"><b>Rollup</b><span>Monday digest</span></div>
+      </div>
+      <div class="gut" style="grid-column:2;grid-row:11"></div>
+      <div class="toStore" style="grid-column:3;grid-row:11">outcome label ──►</div>
+
+      <div class="loop-row" style="grid-row:12">
+        <div><b>↩ The loop.</b> The rollup harvests the outcome label → the profile store keeps it → retrieval searches it → the next read is grounded in it. <b>The system's own output becomes its corpus</b> — which is why label coverage is a first-class metric and why an unlabelled history quietly degrades every future recommendation.</div>
+        <div class="up">↑ back to store</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout">
+    <b>Read the crossings.</b> The model plane is entered three times and exited three times, and holds control at no point in between. Retrieval, quote validation, confidence, routing, and coach isolation all sit on the code spine — so every never-event in §7 has somewhere deterministic to be enforced.
+  </div>
+
+  <div class="lane">
+    <h2>Per-call read — asynchronous, no human waiting</h2>
+    <p class="lane-note">Three model calls, none of them in a hot path. The choice everything else rests on is step 2: temperature is classified from the <b>extracted signal profile</b>, never from the raw prose — the system sorts on what the prospect committed to, not on how enthusiastic they sounded.</p>
+    <div class="flow">
+      <div class="comp"><b>Transcript in</b><span>text, diarized · ASR out of scope for v1</span></div>
+      <div class="arrow"><small>raw turns</small>→</div>
+      <div class="comp llm"><b>Signal extraction</b><span>evidence spans + verbatim quotes: pain · budget · timeline · authority · objections · next step</span></div>
+      <div class="arrow"><small>signal profile</small>→</div>
+      <div class="comp llm"><b>Temperature classify</b><span>cold / warm / hot from signals only — never from affect</span></div>
+      <div class="arrow"><small>profile + temp</small>→</div>
+      <div class="comp gate"><b>Retrieve analogues</b><span>pgvector, <b>coach_id filter at the storage layer</b> — past profile → follow-up → outcome</span></div>
+      <div class="arrow"><small>top-k analogues</small>→</div>
+      <div class="comp"><b>Assemble prompt</b><span>grounding contract + this call's signals + past outcomes</span></div>
+      <div class="arrow"><small>context</small>→</div>
+      <div class="comp llm"><b>Generate read</b><span>temperature · why (quoted) · matched next move (sourced)</span></div>
+      <div class="arrow"><small>draft read</small>→</div>
+      <div class="comp gate"><b>Validate quotes</b><span>verbatim span match in code · unmatched → regenerate once → degrade</span></div>
+      <div class="arrow"><small>verified read</small>→</div>
+      <div class="comp"><b>Route by window decay</b><span>follow-up window computed in code from timeline signals</span></div>
+      <div class="arrow">→</div>
+      <div class="branch">
+        <div class="comp out"><b>Push now</b><span>email · ≤30 min · window open and closing</span></div>
+        <div class="comp out"><b>Weekly rollup</b><span>Monday digest · everything else</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="lane">
+    <h2>Corpus + outcome loop — asynchronous</h2>
+    <p class="lane-note">The retrieval corpus is the coach's own call history, and it is worthless without outcome labels. Nobody wants to maintain a CRM — so the labels are harvested inside the weekly rollup she already opens. The rollup delivers the cross-call view <i>and</i> feeds the corpus in one motion.</p>
+    <div class="flow">
+      <div class="comp"><b>Completed call</b><span>transcript + the read that was issued</span></div>
+      <div class="arrow"><small>normalize</small>→</div>
+      <div class="comp llm"><b>Signal extraction</b><span>same extractor as the read path — one schema, one source of truth</span></div>
+      <div class="arrow"><small>profile</small>→</div>
+      <div class="comp"><b>Embed profile</b><span>index versioned with the embedding model</span></div>
+      <div class="arrow"><small>vector + metadata</small>→</div>
+      <div class="comp store"><b>Call history</b><span>Postgres + pgvector · profile · follow-up used · <b>outcome</b> · coach-scoped rows</span></div>
+      <div class="arrow"><small>label</small>←</div>
+      <div class="comp out"><b>Outcome capture</b><span>3 taps inside the weekly rollup: closed / open / gone</span></div>
+    </div>
+  </div>
+
+  <div class="lane future">
+    <h2>Cross-call patterns — designed, not built (the payoff)</h2>
+    <p class="lane-note">The original pain: “the same closing mistakes repeat call after call — invisible, because no one is reading across the calls.” This runs over the <b>structured profiles in aggregate</b>, not over prose — which is why it needs no graph index.</p>
+    <div class="flow">
+      <div class="comp store opt"><b>Call history</b><span>all profiles for this coach, with outcomes</span></div>
+      <div class="arrow"><small>aggregate</small>→</div>
+      <div class="comp opt"><b>Profile aggregation</b><span>code over structured fields — no extraction pass needed</span></div>
+      <div class="arrow"><small>patterns</small>→</div>
+      <div class="comp opt llm"><b>Pattern synthesis</b><span>signals never elicited · objections recurring unhandled · where warm calls die</span></div>
+      <div class="arrow"><small>coach-level read</small>→</div>
+      <div class="comp opt out"><b>Weekly rollup</b><span>the same email that harvests outcomes</span></div>
+    </div>
+    <p class="lane-note" style="margin-top:10px"><b>Why not a graph index?</b> This looks like a case for corpus-wide synthesis (indexing-retrieval opt 5), and it isn't — the signals are already structured at ingest, so aggregation answers it. Escalate only if evals show aggregation structurally failing.</p>
+  </div>
+
+  <div class="lane">
+    <h2>Cross-cutting — built alongside, not after</h2>
+    <div class="xcut">
+      <div class="comp"><b>Evals pipeline</b><span>component-level (extraction · retrieval recall · temperature calibration · faithfulness) separate from end-to-end; <b>paired-slice invariance suite</b> as a CI gate</span></div>
+      <div class="comp"><b>Observability</b><span>traces so “why did it call her cold?” is answerable <i>by the coach</i>, not just an engineer — one trace serving debugging, evals, and legibility</span></div>
+      <div class="comp gate"><b>Guardrails</b><span>layer 1: quote validation, ≥2-evidence schema gate, coach isolation, code-computed confidence. Layer 2: PII scrub at the logging boundary</span></div>
+      <div class="comp"><b>Cost &amp; latency</b><span>one frontier model, prompt caching on the stable rubric prefix, batch API for rollup and eval runs</span></div>
+    </div>
+  </div>
+
+  <div class="callout">
+    <b>Escalation is earned.</b> Agentic RAG becomes right only when retrieval evals show the analogue search needs to be <i>iterative</i> — the system must see what came back and decide what to search next. No such evidence exists, so it isn't built. That eval is the ticket up.
+  </div>
+
+  <!-- ───────────────────────── design sections ───────────────────────── -->
+
+  <div class="sechead">
+    <h2>Who this is for — and who it acts on</h2>
+    <p>Adoption bends the architecture, so this comes before the technical decisions, not after them.</p>
+  </div>
+
+  <div class="cards">
+    <div class="comp"><b>The coach</b><span>A solo woman coach, second career. Non-technical, running the whole business alone, has already abandoned a CRM once. Her time between sessions is the only slot this system can occupy.</span></div>
+    <div class="comp gate"><b>The prospect — acted <i>on</i>, not <i>for</i></b><span>Recorded, scored, and stored, and never sees any of it. The judgment routes real resources: “cold” means <i>pursue this person less</i>. No voice in this design, no recourse within it.</span></div>
+    <div class="comp"><b>Nobody was in the room</b><span>No coach interviewed, no prospect consulted. The designer is proxy for both. Every “coaches want X” claim here is a hypothesis, not a requirement.</span></div>
+  </div>
+
+  <div class="callout limit">
+    <b>The pairing that matters most:</b> the coach is herself a member of the population whose speech the system is most likely to under-read. She will be reading its judgments of prospects who talk the way she talks. If the calibration is off, she will notice fast — and be right.
+  </div>
+
+  <div class="sechead">
+    <h2>The autonomy ladder</h2>
+    <p>Start one rung below stated comfort. A ladder without written climbing criteria is just a cautious v1 that calcifies.</p>
+  </div>
+
+  <div class="tablewrap">
+    <table>
+      <tr><th>Rung</th><th>What it does</th><th>Earned by</th></tr>
+      <tr><td><b>1 — Suggest</b> <span class="tag ok">start here</span></td><td>Delivers read + why + proposed move. The coach writes and sends everything.</td><td>—</td></tr>
+      <tr><td>2 — Draft</td><td>Writes the actual follow-up message.</td><td>Temperature accuracy ≥ target on held-out set <b>and</b> no slice gap beyond threshold <b>and</b> 4 weeks in service with the coach reporting the reads as useful</td></tr>
+      <tr><td>3 — Act with approval</td><td>Queues and schedules follow-up sequences.</td><td>Rung 2 sustained + outcome data confirming the drift criterion exists at all</td></tr>
+      <tr><td>4 — Autonomous</td><td><span class="tag no">not sought</span></td><td>A system that silently deprioritizes people keeps a human in the loop. A deliberate ceiling, not an unreached rung.</td></tr>
+    </table>
+  </div>
+
+  <div class="sechead">
+    <h2>Surfacing policy — two cadences, one attention budget</h2>
+    <p>The intake's first answer (weekly rollup, hot-only interrupt) contradicted the problem statement: the drift is <i>warm</i> prospects, so a hot-only interrupt leaves the target population waiting a week. Fixed by moving the threshold off temperature and onto window decay.</p>
+  </div>
+
+  <div class="tablewrap">
+    <table>
+      <tr><th>Trigger</th><th>Surface</th><th>Timing</th></tr>
+      <tr><td>Follow-up window open and closing — computed in code from extracted timeline signals</td><td>Push, email</td><td>Within 30 min of transcript arrival</td></tr>
+      <tr><td>Everything else</td><td>Weekly rollup digest</td><td>Monday morning batch</td></tr>
+      <tr><td>Nothing whatsoever</td><td>A live coaching session</td><td><b>Never interrupts</b></td></tr>
+    </table>
+  </div>
+
+  <div class="sechead">
+    <h2>Block decisions</h2>
+    <p>Every row is a conscious choice against the archetype's default. A copied default that was never questioned is a bug in the process.</p>
+  </div>
+
+  <div class="tablewrap">
+    <table>
+      <tr><th>Block</th><th>Choice</th><th>Rationale</th><th>vs. default</th></tr>
+      <tr><td>ingestion-pipeline</td><td>Opt 1 (one-time load); Opt 2 specified for production</td><td>POC corpus is fixed and authored</td><td><span class="tag dev">deviation</span></td></tr>
+      <tr><td>chunking-strategy</td><td>Opt 1 on the signal profile; transcripts turn-segmented for citation</td><td>The retrievable unit is the structured profile, not prose. Prose chunking would fragment the thing retrieval matches on.</td><td><span class="tag dev">deviation</span></td></tr>
+      <tr><td>indexing-retrieval</td><td>Opt 3 (vector) + metadata filters</td><td>100–400 calls/yr is past context. Query is conceptual profile similarity, not keyword.</td><td><span class="tag ok">on default</span></td></tr>
+      <tr><td>query-processing</td><td>Opt 1 (none)</td><td>The query is machine-generated, never user-typed — but the language door moves upstream to extraction</td><td><span class="tag ok">on default</span></td></tr>
+      <tr><td>generation-grounding</td><td>Opt 2 (citations) + Opt 3 (tuned refusal <b>and disconfirmation</b>); Opt 4 held with triggers</td><td>Complexity is earned by evals. Quote validation is deterministic code, not a model pass. Disconfirmation is required, not optional — the block routes to it whenever output judges a person the user can't independently re-derive, which is what a temperature is.</td><td><span class="tag ok">on default</span></td></tr>
+      <tr><td>agent-orchestration</td><td>Opt 2 (workflow)</td><td>Fixed by the archetype</td><td><span class="tag ok">fixed</span></td></tr>
+      <tr><td>memory-state</td><td>Opt 3 (structured state, Postgres)</td><td>The call history <i>is</i> the product's durable state and the retrieval corpus — not conversational memory</td><td><span class="tag dev">deviation</span></td></tr>
+      <tr><td>context-management</td><td>Opt 1 (nothing)</td><td>Measured, not assumed: ~12k tokens single-pass. Nowhere near the window.</td><td><span class="tag dev">deviation</span></td></tr>
+      <tr><td>experience-adoption</td><td>Rung 1 + written climbing criteria</td><td>New system, skeptical solo user, and a wrong sort silently deprioritizes a person</td><td><span class="tag ok">on default</span></td></tr>
+      <tr><td>delivery-surface</td><td>Opt 1 (email)</td><td>A dashboard would rebuild the original problem — “the recording nobody re-listens to”</td><td><span class="tag ok">on default</span></td></tr>
+      <tr><td>evals</td><td>Opt 2 (curated + code graders) + Opt 3 (calibrated judge)</td><td>Temperature checks mechanically; the “why” is a quality judgment</td><td><span class="tag ok">on default</span></td></tr>
+      <tr><td>guardrails-safety</td><td>Layer 1 + Layer 2</td><td>Suggest-only, no actions → output-side dominates</td><td><span class="tag ok">on default</span></td></tr>
+      <tr><td>observability</td><td>Opt 1 + Opt 2 (traces)</td><td>Legibility requires it: “why did it call her cold?” must be answerable by the coach</td><td><span class="tag dev">escalated</span></td></tr>
+      <tr><td>cost-latency-models</td><td>Opt 1 + Opt 3 (caching) + Opt 4 (batch)</td><td>No human waiting. Tiering deliberately not built — value dwarfs spend.</td><td><span class="tag ok">on default</span></td></tr>
+      <tr><td>tool-design</td><td>N/A</td><td>No tools in this shape</td><td>—</td></tr>
+    </table>
+  </div>
+
+  <div class="sechead">
+    <h2>Never-events → enforcement</h2>
+    <p>The model is never the last line of defense. Every row has a layer-1 mechanism written in code.</p>
+  </div>
+
+  <div class="tablewrap">
+    <table>
+      <tr><th>Never-event</th><th>Layer-1 enforcement</th></tr>
+      <tr><td>A “why” quotes something the prospect never said</td><td>Verbatim span match against the transcript; unmatched → reject → regenerate once → degrade to “insufficient evidence”</td></tr>
+      <tr><td>A temperature ships without cited evidence</td><td>Schema validation requires ≥ 2 evidence spans; <b>fails closed</b> to “unread — needs your eyes”</td></tr>
+      <tr><td>One coach's call surfaces for another</td><td><code>coach_id</code> filter enforced in the query at the storage layer; isolation test in the regression suite</td></tr>
+      <tr><td>A sparse-signal read presented with false certainty</td><td>Confidence computed <b>in code</b> from evidence count and type — never asserted by the model</td></tr>
+      <tr><td><b>Temperature differs across a matched slice pair beyond threshold</b></td><td><b>CI regression gate.</b> The paired invariance suite runs on every change; a gap fails the build like any other test</td></tr>
+      <tr><td>Transcript PII in logs</td><td>Scrub at the logging boundary; retention policy on trace storage</td></tr>
+    </table>
+  </div>
+
+  <div class="callout">
+    The last row is the point. The commitment not to under-read people who hedge is not a value in a document — it is a test that fails a build.
+  </div>
+
+  <div class="sechead">
+    <h2>Eval plan — invariance, not just accuracy</h2>
+    <p>The named users become matched transcript pairs: identical underlying signal profile, two surface realizations. <b>The temperature must not move.</b> Any delta is a defect with an owner.</p>
+  </div>
+
+  <div class="tablewrap">
+    <table>
+      <tr><th>Slice</th><th>The matched pair</th><th>What it catches</th><th>v1</th></tr>
+      <tr><td><b>Hedged vs. direct</b></td><td>Same signals — timeline stated, budget named, next step agreed — realized once in hedged language (“I think maybe I'd need to…”), once directly</td><td>Hedging and downgraders are socialized and strongly gendered. A classifier reading them as doubt systematically under-rates women.</td><td><span class="tag ok">built</span></td></tr>
+      <tr><td><b>High-context vs. direct</b></td><td>Same signals, realized once with politeness-normed indirectness (substantive agreement without verbal commitment), once explicitly</td><td>Politeness norms that make direct enthusiasm inappropriate read as non-commitment, and aren't.</td><td><span class="tag ok">built</span></td></tr>
+      <tr><td>Flat-affect vs. warm</td><td>Interest expressed as detailed questions rather than warmth</td><td>Flat affect ≠ low intent — often the most serious buyer on the list</td><td><span class="tag no">named, not built</span></td></tr>
+      <tr><td>L2 vs. L1 English</td><td>Same content, smaller enthusiasm register, simpler construction</td><td>A smaller vocabulary of enthusiasm reads as flat</td><td><span class="tag no">named, not built</span></td></tr>
+    </table>
+  </div>
+
+  <div class="callout">
+    <b>Why pairing rather than absolute labels.</b> With a synthetic corpus, absolute ground truth is only as good as the author's imagination of a sales call. Invariance testing sidesteps that entirely — it never requires knowing the <i>true</i> temperature, only that two equivalent profiles score the same. It is the more robust test <i>because</i> the data is synthetic.
+  </div>
+
+  <div class="sechead">
+    <h2>Anti-circularity protocol</h2>
+    <p>The main measurement risk: one generator writing both the transcript and its label makes the label trivially recoverable from surface cues. You would be measuring a system that learned the author's tells.</p>
+  </div>
+
+  <ul class="tight">
+    <li>Write the <b>signal rubric first</b>, before generating any transcript.</li>
+    <li><b>Generate label-first</b> — choose the profile, then realize it in surface language. Multiple realizations per profile is what makes pairing possible.</li>
+    <li>Use a <b>different model and prompt</b> for generation than for classification.</li>
+    <li><b>Hold out</b> a set never used for prompt tuning.</li>
+    <li><b>Plant confounders</b> — the highest-value cases in the entire set:
+      <ul class="tight">
+        <li><i>High-affect, low-signal</i>: “This sounds amazing!” with no timeline, no budget, no authority, no next step.</li>
+        <li><i>Low-affect, high-signal</i>: flat delivery, explicit timeline, budget named, next call booked.</li>
+      </ul>
+      If the classifier reads affect, these two invert. If it reads commitment, it gets them right. <b>This pair is the thesis of the design, expressed as a test.</b>
+    </li>
+    <li>Every metric reported <b>disaggregated by slice</b>. A single aggregate hides this failure class by construction; the aggregate is never the headline view.</li>
+    <li>A standing qualitative review, <b>sampled deliberately across slices</b> — convenience sampling reproduces the default.</li>
+  </ul>
+
+  <div class="sechead">
+    <h2>Cost &amp; latency budgets</h2>
+    <p>Budget per task, not per token. Derived from task value in the problem statement.</p>
+  </div>
+
+  <div class="budget">
+    <div class="bcard"><div class="l">Per-call read</div><div class="n">≤ 30 min</div><div class="w">From transcript arrival. No human waiting — the binding constraint is the follow-up window, not perceived speed.</div></div>
+    <div class="bcard"><div class="l">Weekly rollup</div><div class="n">Overnight</div><div class="w">Batch. Nobody is waiting on Sunday night.</div></div>
+    <div class="bcard"><div class="l">Cost per read</div><div class="n">≤ $0.15</div><div class="w">~12k in / ~1k out across three model calls, one frontier model, caching on the stable rubric prefix.</div></div>
+    <div class="bcard"><div class="l">Annual, per coach</div><div class="n">≤ $60</div><div class="w">At 400 calls/yr. A single discovery call is worth hundreds to thousands in pipeline — value dwarfs spend by ~3 orders of magnitude.</div></div>
+  </div>
+
+  <div class="callout">
+    <b>Explicitly not optimizing.</b> The value-vs-cost check runs <i>before</i> optimization work, not after. Model tiering is not built. Batch pricing is taken because it's free to take, not because the budget needs it.
+  </div>
+
+  <div class="sechead">
+    <h2>Scaffolding — what gets deleted as models improve</h2>
+    <p><i>If the model were twice as capable, would this component still exist?</i></p>
+  </div>
+
+  <div class="tablewrap">
+    <table>
+      <tr><th>Component</th><th>Verdict</th></tr>
+      <tr><td>Explicit signal rubric + few-shot examples in the extraction prompt</td><td><span class="tag dev">scaffolding</span> capability will absorb it</td></tr>
+      <tr><td>Verification-and-regenerate retry loop</td><td><span class="tag dev">scaffolding</span> compensates for imperfect instruction-following</td></tr>
+      <tr><td>Confidence computed in code from evidence count</td><td><span class="tag dev">partly scaffolding</span> — but the <i>fail-closed</i> behavior is a guardrail and stays</td></tr>
+      <tr><td><b>Analyzing as a pass separate from Signal reading</b></td><td><span class="tag ok">structural</span> A stronger model could do both in one call — this stays anyway, because the structured profile is what retrieval matches on, what the cross-call view aggregates, and what makes the “why” auditable. Architectural, not a model workaround.</td></tr>
+      <tr><td>Signal schema · eval harness · paired-slice suite · outcome loop · per-coach isolation</td><td><span class="tag ok">structural</span></td></tr>
+      <tr><td>Citation display</td><td><span class="tag ok">structural</span> humans needing to verify never goes away</td></tr>
+    </table>
+  </div>
+
+  <div class="sechead">
+    <h2>Known limits &amp; open questions</h2>
+    <p>Stated rather than left silent. Where the default is unavoidable for now, it is written down.</p>
+  </div>
+
+  <div class="callout limit">
+    <b>The success criterion at the top of the chain is unvalidated.</b> “Warm prospects stop drifting” needs a real coach, ~30 calls, and tracked follow-up outcomes — none of which exist. Everything measured here is one link down: temperature accuracy, calibration, evidence groundedness, and slice invariance. This is stated instead of substituting a fabricated conversion number.
+  </div>
+
+  <ul class="tight">
+    <li><b>Consent, PII, retention — deferred by decision.</b> Non-blocking while the corpus is synthetic; <b>blocking the moment one real transcript enters</b>. Production requires a stated retention window, a deletion path that removes <i>derived</i> profiles and scores rather than only the transcript, and coach-side disclosure to prospects that calls are analyzed.</li>
+    <li><b>No coach interviewed.</b> The email surface, the rollup cadence, the outcome-capture flow — all hypothesis. First thing to fix.</li>
+    <li><b>Will she actually label outcomes?</b> The retrieval corpus depends on it and nothing forces it. Untested.</li>
+    <li><b>ASR is inherited risk.</b> v1 starts from text. Speech-recognition error rates are markedly worse on accented English, silently degrading exactly the slices the eval plan protects — through a system this design doesn't own. Audio is v2; until then this is a documented, unmeasured exposure.</li>
+    <li><b>Two of four slices are named but unbuilt.</b> A coverage limit, not a claim of safety.</li>
+  </ul>
+
+  <p class="vartitle">Escalation conditions — written now, so the ladder can actually be climbed</p>
+  <div class="varchips">
+    <span class="varchip">→ Agentic RAG when analogue search must become iterative</span>
+    <span class="varchip">→ Graph index only if profile aggregation structurally fails</span>
+    <span class="varchip">→ Verification pass if faithfulness leaks past code validation</span>
+    <span class="varchip">→ Model tiering only if per-step evals justify it</span>
+    <span class="varchip">→ Rung 2 on accuracy + no slice gap + 4 weeks in service</span>
+  </div>
+
+  <footer>
+    Written against the System Design Kitchen's <b>PRINCIPLES.md</b> — problem framing before architecture, simplest rung that solves the root problem, the user is not a default.
+    Full design document: <b>discovery-call-read-design.md</b>
+  </footer>
+</main>
+</body>
+</html>

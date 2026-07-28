@@ -23,7 +23,7 @@ Manages the finite context window as conversations and agent loops grow. Two dis
 |---|---|---|---|---|
 | 1 | **Nothing** — sessions fit with headroom | Verified by measurement, not assumed | Zero | Trivial |
 | 2 | **Truncation & windowing** — drop oldest turns, cap tool results, keep system prompt + recent tail | Old content genuinely loses relevance (support chat, Q&A) | Cheap; loses information silently | Low |
-| 3 | **Compaction** — rolling summaries and/or structured state extracted as history is trimmed | Long sessions where earlier decisions/constraints stay load-bearing | A model call per compaction; summary quality is now load-bearing | Medium |
+| 3 | **Compaction** — rolling summaries and/or structured state extracted as history is trimmed | Long sessions where earlier decisions and constraints still bind later turns | A model call per compaction; the summary now determines correctness, not just cost | Medium |
 | 4 | **Externalized context** — files/scratchpads/DB the agent writes and re-reads; sub-agents with isolated windows | Long-horizon agent work; multi-day tasks; genuinely parallel subtasks | The agent must manage its own notes; sub-agent coordination ([agent-orchestration](agent-orchestration.md) option 4 territory) | High |
 
 - Extract **structured state** (decisions made, constraints given, open items) rather than prose summaries where you can — a fact list degrades more gracefully than a paragraph rewritten repeatedly.
@@ -43,7 +43,7 @@ As of 2026-07:
 | Failure | How you'd know | Mitigation |
 |---|---|---|
 | Soft degradation as the window fills | Late-loop quality drops; no error anywhere | Track quality-vs-context-length in [evals](evals.md); compact earlier than overflow forces you to |
-| Compaction loses the load-bearing fact | Agent re-asks or violates an established constraint after compaction | Structured state extraction; never summarize away user-stated constraints |
+| Compaction drops the one fact that still binds | Agent re-asks or violates an established constraint after compaction | Structured state extraction; never summarize away user-stated constraints |
 | Silent truncation of what the user still needs | "I told you that earlier" complaints | Recoverable stores (options 3–4) over hard drops |
 | One giant tool result evicts everything | Quality cliff right after a big call in traces | Caps at the tool boundary ([tool-design](tool-design.md)) |
 | Cost creep from resending history every turn | Per-session cost grows quadratically | Prompt caching with stable prefixes; compaction as cost control, not just correctness |

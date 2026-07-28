@@ -14,16 +14,18 @@ Everything here is written against [PRINCIPLES.md](PRINCIPLES.md). If you read o
    ```
 3. **Expect pushback before architecture.** The skill runs the intake's Rule Zero gate first: if the brief names a solution, it asks the productive-doubt questions until a problem statement ("How do we ___ so that ___?") and success criteria exist. This is the kitchen working, not the kitchen being slow.
 4. Answer the remaining intake questions (people & adoption, then technical) — it only asks what your brief didn't already cover.
-5. It routes to an archetype (starting at the simplest rung that plausibly solves the root problem), works the block manifest with you, and asks where to write the output.
+5. It routes to an archetype (starting at the simplest rung that plausibly solves the root problem), works the block manifest with you, and writes the output to [designs/](designs/).
 
-**You get two files** (default: `docs/design/` in your target project):
+**You get two files**, written to their own folder under [designs/](designs/) here in the kitchen:
 
 | File | What it's for |
 |---|---|
-| `<project>-design.md` | The durable artifact — lives in the project repo, diffs cleanly, evolves with the build |
+| `<project>-design.md` | The durable artifact — diffs cleanly, evolves with the build |
 | `<project>-design.html` | The stakeholder version — self-contained page with the architecture diagram customized to your actual choices; open in any browser, works in light/dark |
 
 A full session takes roughly 20–30 minutes, most of it the intake conversation.
+
+Designs are drafted here so they sit next to the blocks and archetypes they cite. When a design is settled and the build starts, copy the two files into the new project's own repo — the kitchen keeps the original.
 
 ## Manual walkthrough — no Claude required
 
@@ -44,6 +46,7 @@ The library works as plain reference docs too:
 | [archetypes/](archetypes/) | Whole-system assemblies: fit description, block manifest with defaults, data flow, variations, design-doc checklist. All follow [archetypes/_TEMPLATE.md](archetypes/_TEMPLATE.md) |
 | [diagrams/](diagrams/) | One self-contained HTML architecture diagram per archetype — open directly in a browser |
 | [intake/](intake/) | The design questionnaire: problem framing → people & adoption → technical requirements |
+| [designs/](designs/) | Generated project designs — one folder per project, holding its `.md` and `.html`. Drafted here, then copied into the project's own repo when the build starts |
 | `.claude/skills/new-design/` | The `/new-design` generator skill |
 
 ## Maintaining the kitchen

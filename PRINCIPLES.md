@@ -45,6 +45,7 @@ A system doesn't exist until people use it. Adoption is not a rollout phase — 
 **What this means in practice:**
 - Stakeholder mapping and interviews are design inputs, done before architecting — the real requirements live in how people work today
 - **Legibility**: the system explains itself — citations, visible reasoning, "why did it do that" answerable by a user, not just an operator
+- **Where the system renders a judgment**, legibility also covers *"what would make this wrong?"* — naming the specific evidence that is absent or contrary, so the user knows what to check ([generation-grounding](blocks/generation-grounding.md) — disconfirmation). **Scoped, not universal:** it earns its place when the output is a judgment the user can't independently re-derive and will act on anyway. Elsewhere it is noise. A system that qualifies every answer has taught the user its qualifications mean nothing — that erodes trust rather than earning it. **Doubt is only informative when the system is also willing to be silent**
 - **Gradual handoff**: autonomy is a ladder — suggest → draft → act-with-approval → act autonomously — so trust is earned, not demanded
 - Design to fold into how people already work, not to demand they change first
 
@@ -115,7 +116,7 @@ The central architecture decision in every AI system: what does deterministic co
 
 ## Know What's Scaffolding
 
-Models improve every few months. Some architecture is load-bearing (data pipelines, eval harnesses, tool interfaces); some exists only to compensate for current model weakness (elaborate prompt chains, aggressive decomposition). Tag which is which, so today's optimal design doesn't calcify into next year's debt.
+Models improve every few months. Some architecture is **structural** — the building itself (data pipelines, eval harnesses, tool interfaces). Some is **scaffolding** — the temporary frame that only exists to compensate for current model weakness (elaborate prompt chains, aggressive decomposition), and that comes down when the building can stand without it. Tag which is which, so today's optimal design doesn't calcify into next year's debt.
 
 **The design question to keep asking:** *If the model were twice as capable, would this component still exist?*
 

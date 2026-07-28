@@ -43,7 +43,11 @@ Open the chosen archetype in `archetypes/` and work every row of its manifest:
 
 ## Phase 5 — Produce the two outputs
 
-Ask where to write (default: a `docs/design/` folder in the target project; fall back to the current directory). Then produce **both**:
+Write both files to their own folder: `designs/<Project Name>/`, containing `<project-slug>-design.md` and `<project-slug>-design.html`. Ask for the project name and slug, not the location — one folder per design, so eval sets, notes, and later iterations have somewhere to land beside the doc. Designs live in the kitchen so they sit near the blocks and archetypes they cite; they get copied into the project's own repo when the build starts.
+
+Cross-references from `designs/<Project Name>/` are **two** levels up (`../../blocks/evals.md`, `../../PRINCIPLES.md`) — verify every link resolves before finishing.
+
+Then produce **both**:
 
 ### 1. `<project>-design.md` — the durable artifact
 

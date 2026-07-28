@@ -32,6 +32,7 @@ Turns the intake's success criteria into measurement that runs continuously. Thi
 | 4 | **Production loop** — online signals, drift detection, and a standing transcript-review practice | Anything with real users | Ongoing time, deliberately spent | Medium–high |
 
 - **The eval set is the crown jewel.** Build it from real queries and real failures, include the unanswerable and the adversarial, and grow it every time production surprises you. 50 good cases beat 500 synthetic ones.
+- **Test what the system says when it is right but weakly supported**, not only when it is wrong. Correct-and-over-trusted is a failure class that faithfulness scoring cannot see, and it needs its own cases ([generation-grounding](generation-grounding.md) disconfirmation): *thin-evidence-but-correct* (is the thinness stated?), *inversion* (surface signal and substantive signal disagree — is the disagreement flagged?), *specificity rate* (what fraction of caveats name a checkable absence rather than boilerplate), and *action-change* (would a reader do anything differently because of the caveat — if not, it is noise with a good conscience).
 - **Transcript reading is a first-class method, not a fallback** ([PRINCIPLES.md](../PRINCIPLES.md) — Texture Is Signal). A standing cadence, read with the aperture open: how did this land on someone tired, anxious, struggling? A felt "off" is a finding to chase down — **never overruled by a green dashboard**.
 - Measure component-level and end-to-end separately; otherwise every regression is a mystery.
 - **Score disaggregated, not just aggregate** ([PRINCIPLES.md](../PRINCIPLES.md) — The User Is Not a Default). A single average hides failures concentrated on one group by construction: a 4% slice scoring 40% moves the headline number by two points. Slice by the users the design named, and treat a gap between slices as a defect, not a data artifact.
@@ -57,6 +58,7 @@ As of 2026-07:
 | Evals skipped under deadline | "We'll eval after launch" | The kitchen's rule: complexity claims without evals are vibes; design docs must name the eval plan |
 | Aggregate score hides a group | Headline metric healthy; a slice is failing, or those users quietly stop showing up | Disaggregated scoring as the default view; a slice gap is a defect with an owner |
 | Eval set written in the builder's own voice | Every case phrased the way the team talks; slices pass because they were never really tested | Source cases from real user language; where a population has no traffic yet, write the limit down rather than scoring around it |
+| Only wrongness is measured, never over-trust | Every accuracy metric is healthy while users act on answers the evidence never justified | Thin-evidence-but-correct and inversion cases; score disconfirmation specificity alongside accuracy |
 
 ## Interfaces
 
