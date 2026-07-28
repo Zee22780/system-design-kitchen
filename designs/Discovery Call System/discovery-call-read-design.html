@@ -6,84 +6,218 @@
 <title>Discovery Call Read — Architecture &amp; Design</title>
 <style>
   :root {
-    --bg: #faf9f7; --card: #ffffff; --text: #1c1917; --muted: #78716c;
-    --border: #e7e5e4; --accent: #4f46e5; --accent-soft: #4f46e514;
-    --decision: #b45309; --decision-soft: #f59e0b18;
-    --gate: #b91c1c; --gate-soft: #dc262614;
-    --output: #15803d; --output-soft: #16a34a14;
-    --loop: #9333ea;
+    --bg: #ffffff; --card: #ffffff; --card2: #f7f5fa; --ink: #1a141c; --muted: #6e6678;
+    --line: #1a141c;
+    --accent: #2451d6; --accent-soft: #2451d62e;           /* model call — cobalt */
+    --decision: #c91fa4; --decision-soft: #e02cb82b;        /* decision — fuchsia */
+    --teal: #0e9384;
+    --gate: #e0302c; --gate-soft: #e0302c29;                /* guardrail — red */
+    --output: #2e7d3d; --output-soft: #3e8e4b2b;            /* output — leaf */
+    --loop: #c91fa4;
+    --line-soft: rgba(26, 20, 28, .16);
+    --line-mid: rgba(26, 20, 28, .38);
+    --sshadow: rgba(26, 20, 28, .22);
+    --grid: rgba(26, 20, 28, .05);
+    --shadow: 3px 3px 0 rgba(26, 20, 28, .3);
+    --shadow-sm: 2px 2px 0 rgba(26, 20, 28, .3);
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #131211; --card: #1c1b1a; --text: #e7e5e4; --muted: #a8a29e;
-      --border: #2f2d2b; --accent: #818cf8; --accent-soft: #818cf818;
-      --decision: #fbbf24; --decision-soft: #fbbf2414;
-      --gate: #f87171; --gate-soft: #f8717114;
-      --output: #4ade80; --output-soft: #4ade8012;
-      --loop: #c084fc;
+      --bg: #141017; --card: #141017; --card2: #1f1a24; --ink: #f2edf5; --muted: #a79db2;
+      --line: #f2edf5;
+      --accent: #86a3ff; --accent-soft: #86a3ff2e;
+      --decision: #ff6ad5; --decision-soft: #ff6ad52b;
+      --teal: #45d6c5;
+      --gate: #ff7a66; --gate-soft: #ff7a662b;
+      --output: #7bd389; --output-soft: #7bd3892b;
+      --loop: #ff6ad5;
+      --line-soft: rgba(242, 237, 245, .2);
+      --line-mid: rgba(242, 237, 245, .4);
+      --sshadow: rgba(0, 0, 0, .55);
+      --grid: rgba(242, 237, 245, .05);
+      --shadow: 3px 3px 0 rgba(0, 0, 0, .4);
+      --shadow-sm: 2px 2px 0 rgba(0, 0, 0, .4);
     }
   }
   * { box-sizing: border-box; margin: 0; }
-  body { background: var(--bg); color: var(--text); font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 44px 20px 72px; }
-  main { max-width: 1020px; margin: 0 auto; }
-  .kicker { display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
-  h1 { font-size: 1.7rem; letter-spacing: -0.02em; }
-  .subtitle { color: var(--muted); margin-top: 8px; max-width: 68ch; }
+  body {
+    background:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px),
+      var(--bg);
+    background-size: 28px 28px, 28px 28px, auto;
+    color: var(--ink);
+    font: 16px/1.55 "Helvetica Neue", Helvetica, Arial, -apple-system, sans-serif;
+    padding: 48px 20px 72px;
+  }
+  main { max-width: 1300px; margin: 0 auto; }
+
+  /* ---------- hero ---------- */
+  .hero {
+    --ink: #f3f2fa; --muted: #a9b4dd; --line: #f3f2fa;
+    --card: #16204f; --card2: #16204f;
+    --accent: #86a3ff; --decision: #ff6ad5; --gate: #ff7a66; --teal: #45d6c5;
+    --line-mid: rgba(243, 242, 250, .4);
+    --shadow-sm: 2px 2px 0 rgba(0, 0, 0, .5);
+    background: #1d2766; color: var(--ink);
+    border-radius: 20px; padding: 34px 36px 30px; margin-bottom: 26px;
+  }
+  @media (prefers-color-scheme: dark) {
+    .hero { background: #1b2455; }
+  }
+  .kicker {
+    display: inline-block; font-size: .72rem; font-weight: 700;
+    letter-spacing: .16em; text-transform: uppercase;
+    border: 1.5px solid var(--line); border-radius: 999px; padding: 4px 12px;
+    background: var(--card); box-shadow: var(--shadow-sm); margin-bottom: 18px;
+  }
+  h1.display {
+    font-size: clamp(2.4rem, 6.5vw, 4.2rem); line-height: .98;
+    letter-spacing: -.03em; text-transform: uppercase; font-weight: 800;
+  }
+  h1.display .lt {
+    display: inline-block;
+    animation: lt-in .55s cubic-bezier(.2, .7, .3, 1.2) backwards;
+    animation-delay: calc(var(--i) * 60ms);
+    transition: transform .2s ease, color .2s ease;
+  }
+  h1.display .lt:hover { transform: translateY(-.07em) rotate(-4deg); color: var(--decision); }
+  @keyframes lt-in {
+    0%   { opacity: 0; transform: translateY(.45em); color: var(--gate); }
+    55%  { opacity: 1; color: var(--decision); }
+    100% { opacity: 1; transform: none; }
+  }
+  h1.display .cR { color: var(--teal); }
+  h1.display .cA { color: var(--decision); }
+  h1.display .cG { color: var(--accent); }
+  .subtitle { color: var(--muted); margin-top: 14px; max-width: 66ch; font-size: 1.02rem; }
   .meta { font-size: .78rem; color: var(--muted); margin-top: 10px; }
-  .rungs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 14px; font-size: .76rem; color: var(--muted); }
-  .rung { border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; }
-  .rung.current { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); font-weight: 700; }
+  .meta b { color: var(--ink); }
+
+  /* ---------- rung ladder ---------- */
+  .rungs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 20px; font-size: .78rem; color: var(--muted); }
+  .rung { border: 1.5px solid var(--line); border-radius: 999px; padding: 3px 12px; background: var(--card); color: var(--ink); }
+  .rung.current {
+    background: var(--decision); border-color: var(--line); color: #1a141c;
+    font-weight: 700; box-shadow: var(--shadow-sm);
+  }
+
+  /* ---------- problem statement ---------- */
+  .problem {
+    margin-top: 4px; padding: 18px 20px; border: 1.5px solid var(--accent);
+    background: var(--accent-soft); border-radius: 14px; font-size: 1.02rem; line-height: 1.5;
+    box-shadow: 2px 2px 0 color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+
+  /* ---------- legend ---------- */
   .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: .76rem; color: var(--muted); margin: 22px 0 2px; }
   .key { display: inline-flex; align-items: center; gap: 6px; }
-  .sw { width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid var(--border); background: var(--card); }
+  .sw { width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid var(--line); background: var(--card); }
   .sw.llm { background: var(--accent-soft); border-color: var(--accent); }
   .sw.opt { border-style: dashed; }
   .sw.gate { border-color: var(--gate); background: var(--gate-soft); }
-  .lane { margin-top: 18px; border: 1px solid var(--border); border-radius: 14px; padding: 16px; background: var(--card); }
-  .lane h2 { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); }
-  .lane.future { border-style: dashed; }
-  .lane.future h2 { color: var(--muted); }
-  .lane-note { font-size: .82rem; color: var(--muted); margin: 4px 0 10px; }
-  .flow { display: flex; align-items: stretch; gap: 8px; overflow-x: auto; padding: 6px 2px; }
-  .comp { flex: none; width: 148px; border: 1.5px solid var(--border); border-radius: 10px; padding: 10px 12px; background: var(--bg); }
-  .comp b { display: block; font-size: .84rem; }
-  .comp span { font-size: .73rem; color: var(--muted); line-height: 1.35; }
-  .comp.llm { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); }
+
+  /* ---------- lanes ---------- */
+  .lane {
+    margin-top: 22px; border: 1.5px solid var(--line-soft); border-radius: 16px;
+    padding: 14px 12px 14px 14px; background: var(--card2);
+  }
+  .lane h2 {
+    display: inline-block; font-size: .84rem; text-transform: uppercase;
+    letter-spacing: .1em; font-weight: 800; color: var(--ink);
+    border-bottom: 3px solid var(--teal); padding-bottom: 3px;
+  }
+  .lane.future { border-style: dashed; border-color: var(--line-mid); }
+  .lane.future h2 { color: var(--muted); border-bottom-color: var(--line-mid); }
+  .lane-note { font-size: .82rem; color: var(--muted); margin: 8px 0 10px; }
+  .flow {
+    display: flex; align-items: stretch; gap: 6px; overflow-x: auto; padding: 6px 3px 8px;
+    background:
+      linear-gradient(to right, var(--card2) 30%, transparent) left/40px 100% no-repeat local,
+      linear-gradient(to left, var(--card2) 30%, transparent) right/40px 100% no-repeat local,
+      radial-gradient(farthest-side at 0 50%, var(--sshadow), transparent) left/12px 100% no-repeat scroll,
+      radial-gradient(farthest-side at 100% 50%, var(--sshadow), transparent) right/12px 100% no-repeat scroll;
+  }
+  .comp {
+    flex: none; width: 123px; border: 1.5px solid var(--line-mid); border-radius: 12px;
+    padding: 10px 12px; background: var(--card); box-shadow: var(--shadow-sm);
+    transition: transform .18s ease, box-shadow .18s ease;
+    animation: rise .45s cubic-bezier(.2, .7, .3, 1.1) backwards;
+  }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+  .flow > .comp:nth-child(3), .xcut > .comp:nth-child(2) { animation-delay: .08s; }
+  .flow > .comp:nth-child(5), .xcut > .comp:nth-child(3) { animation-delay: .16s; }
+  .flow > .comp:nth-child(7), .xcut > .comp:nth-child(4) { animation-delay: .24s; }
+  .flow > .comp:nth-child(9)  { animation-delay: .32s; }
+  .flow > .comp:nth-child(11) { animation-delay: .4s; }
+  .flow > .comp:nth-child(13) { animation-delay: .48s; }
+  .comp:hover { transform: translateY(-3px) rotate(-.4deg); box-shadow: var(--shadow); }
+  .comp b { display: block; font-size: .88rem; letter-spacing: -.01em; margin-bottom: 2px; }
+  .comp span { font-size: .74rem; color: var(--muted); line-height: 1.35; }
+  .comp.llm { background: var(--accent-soft); border-color: var(--accent); box-shadow: 2px 2px 0 color-mix(in srgb, var(--accent) 45%, transparent); }
+  .comp.llm b { color: var(--accent); }
+  .comp.llm:hover { box-shadow: 3px 3px 0 color-mix(in srgb, var(--accent) 55%, transparent); }
   .comp.opt { border-style: dashed; }
-  .comp.gate { border-color: color-mix(in srgb, var(--gate) 60%, var(--border)); background: var(--gate-soft); }
-  .comp.store { border-style: double; border-width: 3.5px; }
-  .comp.out { border-color: color-mix(in srgb, var(--output) 55%, var(--border)); background: var(--output-soft); }
+  .comp.gate { border-color: var(--gate); background: var(--gate-soft); box-shadow: 2px 2px 0 color-mix(in srgb, var(--gate) 45%, transparent); }
+  .comp.gate b { color: var(--gate); }
+  .comp.gate:hover { box-shadow: 3px 3px 0 color-mix(in srgb, var(--gate) 55%, transparent); }
+  .comp.store { border-style: double; border-width: 4px; background: var(--output-soft); border-color: var(--output); box-shadow: 2px 2px 0 color-mix(in srgb, var(--output) 45%, transparent); }
+  .comp.store b { color: var(--output); }
+  .comp.store:hover { box-shadow: 3px 3px 0 color-mix(in srgb, var(--output) 55%, transparent); }
+  .comp.out { border-color: var(--output); background: var(--output-soft); box-shadow: 2px 2px 0 color-mix(in srgb, var(--output) 45%, transparent); }
+  .comp.out b { color: var(--output); }
   .branch { flex: none; display: flex; flex-direction: column; gap: 8px; justify-content: center; }
-  .arrow { flex: none; align-self: center; display: flex; flex-direction: column; align-items: center; color: var(--muted); min-width: 40px; }
-  .arrow small { font-size: .64rem; max-width: 84px; text-align: center; line-height: 1.2; margin-bottom: 1px; }
+  .arrow { flex: none; align-self: center; display: flex; flex-direction: column; align-items: center; color: var(--muted); min-width: 34px; }
+  .arrow small { font-size: .64rem; max-width: 56px; text-align: center; line-height: 1.2; margin-bottom: 1px; }
+  .arrow .g { display: inline-block; font-size: 1.1rem; animation: nudge 1.6s ease-in-out infinite; }
+  @keyframes nudge { 0%, 100% { transform: translateX(-4px); opacity: .55; } 50% { transform: translateX(4px); opacity: 1; } }
+  .flow > .arrow:nth-child(4)  .g { animation-delay: .22s; }
+  .flow > .arrow:nth-child(6)  .g { animation-delay: .44s; }
+  .flow > .arrow:nth-child(8)  .g { animation-delay: .66s; }
+  .flow > .arrow:nth-child(10) .g { animation-delay: .88s; }
+  .flow > .arrow:nth-child(12) .g { animation-delay: 1.1s; }
   .xcut { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-top: 8px; }
   .xcut .comp { width: auto; }
-  .callout { margin-top: 18px; padding: 12px 16px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 10px 10px 0; font-size: .88rem; }
-  .callout.limit { border-left-color: var(--gate); background: var(--gate-soft); }
+
+  /* ---------- callout + variations ---------- */
+  .callout {
+    margin-top: 22px; padding: 14px 18px; border: 1.5px solid var(--line-mid);
+    background: var(--decision-soft); border-radius: 14px; font-size: .88rem;
+    box-shadow: var(--shadow); transform: rotate(-.5deg);
+  }
+  .callout.limit { background: var(--gate-soft); }
   .varchips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-  .varchip { border: 1px dashed var(--border); border-radius: 999px; padding: 4px 12px; font-size: .77rem; color: var(--muted); }
-  .vartitle { margin-top: 20px; font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
-  /* ---- architecture topology ---- */
-  .archwrap { margin-top: 18px; border: 1px solid var(--border); border-radius: 14px; padding: 16px 16px 18px; background: var(--card); overflow-x: auto; }
+  .varchip { border: 1.5px dashed var(--line); border-radius: 999px; padding: 4px 12px; font-size: .77rem; color: var(--muted); background: var(--card); }
+  .vartitle { margin-top: 26px; font-size: .78rem; text-transform: uppercase; letter-spacing: .1em; font-weight: 800; }
+
+  /* ---------- architecture topology ---------- */
+  .archwrap {
+    margin-top: 18px; border: 1.5px solid var(--line-soft); border-radius: 16px;
+    padding: 16px 16px 18px; background: var(--card2); overflow-x: auto;
+  }
   .arch { display: grid; grid-template-columns: 1fr 46px 1fr 0.94fr; gap: 9px 0; align-items: stretch; min-width: 700px; }
   .plane-hdr { font-size: .68rem; text-transform: uppercase; letter-spacing: .085em; color: var(--accent); padding: 0 8px 6px; font-weight: 700; }
   .plane-hdr.muted { color: var(--muted); }
-  .gut { border-left: 2px dashed color-mix(in srgb, var(--muted) 45%, transparent); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: .8rem; margin: -5px 0; }
+  .gut { border-left: 2px dashed var(--line-mid); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: .8rem; margin: -5px 0; }
   .gut.nb { border-left: none; margin: 0; }
-  .anode { border: 1.5px solid var(--border); border-radius: 10px; padding: 9px 12px; background: var(--bg); margin: 0 8px; }
+  .anode { border: 1.5px solid var(--line-mid); border-radius: 10px; padding: 9px 12px; background: var(--card); margin: 0 8px; }
   .anode b { display: block; font-size: .82rem; }
   .anode span { display: block; font-size: .71rem; color: var(--muted); line-height: 1.35; margin-top: 2px; }
-  .anode span b, .supervise span b, .lane-note b { display: inline; color: var(--text); }
-  .anode.model { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); }
-  .anode.gate { border-color: color-mix(in srgb, var(--gate) 60%, var(--border)); background: var(--gate-soft); }
-  .anode.out { border-color: color-mix(in srgb, var(--output) 55%, var(--border)); background: var(--output-soft); }
-  .anode.store { border-style: double; border-width: 3.5px; display: flex; flex-direction: column; justify-content: center; }
+  .anode span b, .supervise span b, .lane-note b { display: inline; color: var(--ink); }
+  .anode.model { background: var(--accent-soft); border-color: var(--accent); }
+  .anode.model > b { color: var(--accent); }
+  .anode.gate { border-color: var(--gate); background: var(--gate-soft); }
+  .anode.gate > b { color: var(--gate); }
+  .anode.out { border-color: var(--output); background: var(--output-soft); }
+  .anode.out > b { color: var(--output); }
+  .anode.store { border-style: double; border-width: 4px; border-color: var(--output); background: var(--output-soft); display: flex; flex-direction: column; justify-content: center; }
+  .anode.store > b { color: var(--output); }
   .pair { display: flex; gap: 8px; margin: 0 8px; }
   .pair .anode { margin: 0; flex: 1; }
   .toStore { display: flex; align-items: center; justify-content: flex-end; padding-right: 4px; color: var(--muted); font-size: .68rem; gap: 4px; }
-  .archdiv { grid-column: 1 / -1; border-top: 1px dashed var(--border); margin: 6px 0 2px; }
-  .supervise { border: 1.5px dashed color-mix(in srgb, var(--accent) 50%, var(--border)); background: var(--accent-soft); border-radius: 10px; padding: 10px 14px; margin: 0 8px; min-width: 684px; }
-  .supervise b { display: block; font-size: .82rem; }
+  .archdiv { grid-column: 1 / -1; border-top: 1px dashed var(--line-soft); margin: 6px 0 2px; }
+  .supervise { border: 1.5px dashed var(--accent); background: var(--accent-soft); border-radius: 10px; padding: 10px 14px; margin: 0 8px; min-width: 684px; }
+  .supervise b { display: block; font-size: .82rem; color: var(--accent); }
   .supervise span { display: block; font-size: .71rem; color: var(--muted); line-height: 1.45; margin-top: 3px; }
   .superarrows { display: flex; justify-content: space-evenly; color: var(--accent); font-size: .95rem; padding: 3px 0 5px; margin: 0 8px; min-width: 684px; opacity: .75; }
   .loop-row { grid-column: 1 / -1; margin: 8px 4px 0; border: 2px dashed var(--loop); border-top: none; border-radius: 0 0 12px 12px; padding: 9px 14px 7px; color: var(--loop); font-size: .78rem; display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; }
@@ -94,40 +228,52 @@
     .arch { min-width: 560px; }
   }
 
-  .sechead { margin-top: 40px; padding-top: 22px; border-top: 1px solid var(--border); }
-  .sechead h2 { font-size: 1.12rem; letter-spacing: -0.01em; color: var(--text); text-transform: none; }
-  .sechead p { color: var(--muted); font-size: .86rem; margin-top: 5px; max-width: 72ch; }
-  .problem { margin-top: 14px; padding: 18px 20px; border: 1.5px solid color-mix(in srgb, var(--accent) 45%, var(--border)); background: var(--accent-soft); border-radius: 12px; font-size: 1.02rem; line-height: 1.5; }
-  .tablewrap { overflow-x: auto; margin-top: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); }
+  /* ---------- design sections ---------- */
+  .sechead { margin-top: 40px; padding-top: 22px; border-top: 1.5px solid var(--line-soft); }
+  .sechead h2 {
+    display: inline-block; font-size: 1.12rem; letter-spacing: -0.01em; color: var(--ink);
+    border-bottom: 3px solid var(--teal); padding-bottom: 3px;
+  }
+  .sechead p { color: var(--muted); font-size: .86rem; margin-top: 8px; max-width: 72ch; }
+  .tablewrap { overflow-x: auto; margin-top: 12px; border: 1.5px solid var(--line-soft); border-radius: 14px; background: var(--card); }
   table { border-collapse: collapse; width: 100%; font-size: .82rem; min-width: 620px; }
-  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
   tr:last-child td { border-bottom: none; }
   th { color: var(--accent); font-size: .7rem; text-transform: uppercase; letter-spacing: .07em; font-weight: 700; white-space: nowrap; }
   td b { font-weight: 700; }
-  .tag { display: inline-block; font-size: .68rem; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); white-space: nowrap; }
-  .tag.dev { border-color: color-mix(in srgb, var(--decision) 55%, var(--border)); color: var(--decision); background: var(--decision-soft); }
-  .tag.ok { border-color: color-mix(in srgb, var(--output) 45%, var(--border)); color: var(--output); background: var(--output-soft); }
-  .tag.no { border-color: color-mix(in srgb, var(--gate) 55%, var(--border)); color: var(--gate); background: var(--gate-soft); }
+  .tag { display: inline-block; font-size: .68rem; padding: 1px 7px; border-radius: 999px; border: 1.5px solid var(--line-soft); color: var(--muted); white-space: nowrap; }
+  .tag.dev { border-color: var(--decision); color: var(--decision); background: var(--decision-soft); }
+  .tag.ok { border-color: var(--output); color: var(--output); background: var(--output-soft); }
+  .tag.no { border-color: var(--gate); color: var(--gate); background: var(--gate-soft); }
   .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-top: 12px; }
   .cards .comp { width: auto; }
   ul.tight { margin: 10px 0 0 18px; font-size: .88rem; }
   ul.tight li { margin-bottom: 5px; }
   .budget { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 12px; }
-  .bcard { border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: var(--card); }
-  .bcard .n { font-size: 1.32rem; font-weight: 700; letter-spacing: -0.02em; color: var(--accent); }
+  .bcard { border: 1.5px solid var(--line-mid); border-radius: 12px; padding: 14px; background: var(--card); box-shadow: var(--shadow-sm); }
+  .bcard .n { font-size: 1.32rem; font-weight: 700; letter-spacing: -0.02em; color: var(--decision); }
   .bcard .l { font-size: .73rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin-bottom: 4px; }
   .bcard .w { font-size: .76rem; color: var(--muted); margin-top: 5px; line-height: 1.4; }
-  footer { margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--border); font-size: .78rem; color: var(--muted); }
+  footer { margin-top: 44px; padding-top: 18px; border-top: 1.5px solid var(--line-soft); font-size: .78rem; color: var(--muted); }
+
+  @media (prefers-reduced-motion: reduce) {
+    h1.display .lt, .arrow .g, .comp { animation: none; }
+    .comp, .comp:hover { transition: none; transform: none; }
+  }
 </style>
 </head>
 <body>
 <main>
-  <span class="kicker">System Design Kitchen — Project Design</span>
-  <h1>Discovery Call Read</h1>
-  <p class="subtitle">Turning the signals already present in a coaching discovery call into a read the coach can act on — before the follow-up window closes.</p>
-  <p class="meta">Archetype: <b>Pipeline RAG</b> · 2026-07-28 · design complete, build not started · autonomy rung 1 (suggest)</p>
-  <div class="rungs">
-    <span class="rung">Just context</span>›<span class="rung current">Pipeline RAG</span>›<span class="rung">Agentic RAG</span>›<span class="rung">Single agent + tools</span>›<span class="rung">Multi-agent</span>
+  <div class="hero">
+    <span class="kicker">System Design Kitchen — Project Design</span>
+    <h1 class="display" aria-label="Discovery Call Read">
+      <span class="lt" style="--i:0">Discovery</span>&nbsp;<span class="lt" style="--i:2">Call</span>&nbsp;<span class="lt cA" style="--i:4">Read</span>
+    </h1>
+    <p class="subtitle">Turning the signals already present in a coaching discovery call into a read the coach can act on — before the follow-up window closes.</p>
+    <p class="meta">Archetype: <b>Pipeline RAG</b> · 2026-07-28 · design complete, build not started · autonomy rung 1 (suggest)</p>
+    <div class="rungs">
+      <span class="rung">Just context</span>›<span class="rung current">Pipeline RAG</span>›<span class="rung">Agentic RAG</span>›<span class="rung">Single agent + tools</span>›<span class="rung">Multi-agent</span>
+    </div>
   </div>
 
   <div class="problem">
@@ -221,21 +367,21 @@
     <p class="lane-note">Three model calls, none of them in a hot path. The choice everything else rests on is step 2: temperature is classified from the <b>extracted signal profile</b>, never from the raw prose — the system sorts on what the prospect committed to, not on how enthusiastic they sounded.</p>
     <div class="flow">
       <div class="comp"><b>Transcript in</b><span>text, diarized · ASR out of scope for v1</span></div>
-      <div class="arrow"><small>raw turns</small>→</div>
+      <div class="arrow"><small>raw turns</small><span class="g">→</span></div>
       <div class="comp llm"><b>Signal extraction</b><span>evidence spans + verbatim quotes: pain · budget · timeline · authority · objections · next step</span></div>
-      <div class="arrow"><small>signal profile</small>→</div>
+      <div class="arrow"><small>signal profile</small><span class="g">→</span></div>
       <div class="comp llm"><b>Temperature classify</b><span>cold / warm / hot from signals only — never from affect</span></div>
-      <div class="arrow"><small>profile + temp</small>→</div>
+      <div class="arrow"><small>profile + temp</small><span class="g">→</span></div>
       <div class="comp gate"><b>Retrieve analogues</b><span>pgvector, <b>coach_id filter at the storage layer</b> — past profile → follow-up → outcome</span></div>
-      <div class="arrow"><small>top-k analogues</small>→</div>
+      <div class="arrow"><small>top-k analogues</small><span class="g">→</span></div>
       <div class="comp"><b>Assemble prompt</b><span>grounding contract + this call's signals + past outcomes</span></div>
-      <div class="arrow"><small>context</small>→</div>
+      <div class="arrow"><small>context</small><span class="g">→</span></div>
       <div class="comp llm"><b>Generate read</b><span>temperature · why (quoted) · matched next move (sourced)</span></div>
-      <div class="arrow"><small>draft read</small>→</div>
+      <div class="arrow"><small>draft read</small><span class="g">→</span></div>
       <div class="comp gate"><b>Validate quotes</b><span>verbatim span match in code · unmatched → regenerate once → degrade</span></div>
-      <div class="arrow"><small>verified read</small>→</div>
+      <div class="arrow"><small>verified read</small><span class="g">→</span></div>
       <div class="comp"><b>Route by window decay</b><span>follow-up window computed in code from timeline signals</span></div>
-      <div class="arrow">→</div>
+      <div class="arrow"><span class="g">→</span></div>
       <div class="branch">
         <div class="comp out"><b>Push now</b><span>email · ≤30 min · window open and closing</span></div>
         <div class="comp out"><b>Weekly rollup</b><span>Monday digest · everything else</span></div>
@@ -248,11 +394,11 @@
     <p class="lane-note">The retrieval corpus is the coach's own call history, and it is worthless without outcome labels. Nobody wants to maintain a CRM — so the labels are harvested inside the weekly rollup she already opens. The rollup delivers the cross-call view <i>and</i> feeds the corpus in one motion.</p>
     <div class="flow">
       <div class="comp"><b>Completed call</b><span>transcript + the read that was issued</span></div>
-      <div class="arrow"><small>normalize</small>→</div>
+      <div class="arrow"><small>normalize</small><span class="g">→</span></div>
       <div class="comp llm"><b>Signal extraction</b><span>same extractor as the read path — one schema, one source of truth</span></div>
-      <div class="arrow"><small>profile</small>→</div>
+      <div class="arrow"><small>profile</small><span class="g">→</span></div>
       <div class="comp"><b>Embed profile</b><span>index versioned with the embedding model</span></div>
-      <div class="arrow"><small>vector + metadata</small>→</div>
+      <div class="arrow"><small>vector + metadata</small><span class="g">→</span></div>
       <div class="comp store"><b>Call history</b><span>Postgres + pgvector · profile · follow-up used · <b>outcome</b> · coach-scoped rows</span></div>
       <div class="arrow"><small>label</small>←</div>
       <div class="comp out"><b>Outcome capture</b><span>3 taps inside the weekly rollup: closed / open / gone</span></div>
@@ -264,11 +410,11 @@
     <p class="lane-note">The original pain: “the same closing mistakes repeat call after call — invisible, because no one is reading across the calls.” This runs over the <b>structured profiles in aggregate</b>, not over prose — which is why it needs no graph index.</p>
     <div class="flow">
       <div class="comp store opt"><b>Call history</b><span>all profiles for this coach, with outcomes</span></div>
-      <div class="arrow"><small>aggregate</small>→</div>
+      <div class="arrow"><small>aggregate</small><span class="g">→</span></div>
       <div class="comp opt"><b>Profile aggregation</b><span>code over structured fields — no extraction pass needed</span></div>
-      <div class="arrow"><small>patterns</small>→</div>
+      <div class="arrow"><small>patterns</small><span class="g">→</span></div>
       <div class="comp opt llm"><b>Pattern synthesis</b><span>signals never elicited · objections recurring unhandled · where warm calls die</span></div>
-      <div class="arrow"><small>coach-level read</small>→</div>
+      <div class="arrow"><small>coach-level read</small><span class="g">→</span></div>
       <div class="comp opt out"><b>Weekly rollup</b><span>the same email that harvests outcomes</span></div>
     </div>
     <p class="lane-note" style="margin-top:10px"><b>Why not a graph index?</b> This looks like a case for corpus-wide synthesis (indexing-retrieval opt 5), and it isn't — the signals are already structured at ingest, so aggregation answers it. Escalate only if evals show aggregation structurally failing.</p>

@@ -6,53 +6,106 @@
 <title>How the System Design Kitchen Works</title>
 <style>
   :root {
-    --bg: #faf9f7; --card: #ffffff; --text: #1c1917; --muted: #78716c;
-    --border: #e7e5e4; --accent: #4f46e5; --accent-soft: #4f46e514;
-    --decision: #b45309; --decision-soft: #f59e0b18;
-    --gate: #b91c1c; --gate-soft: #dc262614;
-    --output: #15803d; --output-soft: #16a34a14;
-    --loop: #9333ea;
+    --bg: #ffffff; --card: #ffffff; --card2: #f7f5fa; --ink: #1a141c; --muted: #6e6678;
+    --line: #1a141c;
+    --accent: #2451d6; --accent-soft: #2451d62e;
+    --decision: #c91fa4; --decision-soft: #e02cb82b;
+    --teal: #0e9384;
+    --gate: #e0302c; --gate-soft: #e0302c29;
+    --output: #2e7d3d; --output-soft: #3e8e4b2b;
+    --loop: #c91fa4;
+    --line-soft: rgba(26, 20, 28, .16);
+    --line-mid: rgba(26, 20, 28, .38);
+    --grid: rgba(26, 20, 28, .05);
+    --shadow: 3px 3px 0 rgba(26, 20, 28, .3);
+    --shadow-sm: 2px 2px 0 rgba(26, 20, 28, .3);
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #131211; --card: #1c1b1a; --text: #e7e5e4; --muted: #a8a29e;
-      --border: #2f2d2b; --accent: #818cf8; --accent-soft: #818cf818;
-      --decision: #fbbf24; --decision-soft: #fbbf2414;
-      --gate: #f87171; --gate-soft: #f8717114;
-      --output: #4ade80; --output-soft: #4ade8012;
-      --loop: #c084fc;
+      --bg: #141017; --card: #141017; --card2: #1f1a24; --ink: #f2edf5; --muted: #a79db2;
+      --line: #f2edf5;
+      --accent: #86a3ff; --accent-soft: #86a3ff2e;
+      --decision: #ff6ad5; --decision-soft: #ff6ad52b;
+      --teal: #45d6c5;
+      --gate: #ff7a66; --gate-soft: #ff7a662b;
+      --output: #7bd389; --output-soft: #7bd3892b;
+      --loop: #ff6ad5;
+      --line-soft: rgba(242, 237, 245, .2);
+      --line-mid: rgba(242, 237, 245, .4);
+      --grid: rgba(242, 237, 245, .05);
+      --shadow: 3px 3px 0 rgba(0, 0, 0, .4);
+      --shadow-sm: 2px 2px 0 rgba(0, 0, 0, .4);
     }
   }
   * { box-sizing: border-box; margin: 0; }
   body {
-    background: var(--bg); color: var(--text);
-    font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px),
+      var(--bg);
+    background-size: 28px 28px, 28px 28px, auto;
+    color: var(--ink);
+    font: 16px/1.55 "Helvetica Neue", Helvetica, Arial, -apple-system, sans-serif;
     padding: 48px 20px 80px;
   }
   main { max-width: 880px; margin: 0 auto; }
-  h1 { font-size: 1.9rem; letter-spacing: -0.02em; line-height: 1.2; }
-  .subtitle { color: var(--muted); margin-top: 10px; max-width: 60ch; }
-  h2 { font-size: 1.25rem; letter-spacing: -0.01em; margin: 56px 0 6px; }
-  .h2-note { color: var(--muted); font-size: 0.92rem; margin-bottom: 20px; }
-  .kicker {
-    display: inline-block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.09em;
-    text-transform: uppercase; color: var(--accent); margin-bottom: 10px;
+
+  /* ---- hero ---- */
+  .hero {
+    --ink: #f3f2fa; --muted: #a9b4dd; --line: #f3f2fa;
+    --card: #16204f; --card2: #16204f;
+    --accent: #86a3ff; --decision: #ff6ad5; --gate: #ff7a66; --teal: #45d6c5;
+    --shadow-sm: 2px 2px 0 rgba(0, 0, 0, .5);
+    background: #1d2766; color: var(--ink);
+    border-radius: 20px; padding: 30px 32px 28px; margin-bottom: 30px;
   }
+  @media (prefers-color-scheme: dark) {
+    .hero { background: #1b2455; }
+  }
+  .kicker {
+    display: inline-block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.16em;
+    text-transform: uppercase; border: 1.5px solid var(--line); border-radius: 999px;
+    padding: 4px 12px; background: var(--card); box-shadow: var(--shadow-sm); margin-bottom: 16px;
+  }
+  h1.display {
+    font-size: clamp(2rem, 5.5vw, 3.4rem); line-height: 1.02;
+    letter-spacing: -.03em; text-transform: uppercase; font-weight: 800;
+  }
+  h1.display .lt {
+    display: inline-block;
+    animation: lt-in .55s cubic-bezier(.2, .7, .3, 1.2) backwards;
+    animation-delay: calc(var(--i) * 60ms);
+    transition: transform .2s ease, color .2s ease;
+  }
+  h1.display .lt:hover { transform: translateY(-.07em) rotate(-4deg); color: var(--decision); }
+  @keyframes lt-in {
+    0%   { opacity: 0; transform: translateY(.45em); color: var(--gate); }
+    55%  { opacity: 1; color: var(--decision); }
+    100% { opacity: 1; transform: none; }
+  }
+  h1.display .cA { color: var(--decision); }
+  .subtitle { color: var(--muted); margin-top: 12px; max-width: 60ch; }
+
+  h2 {
+    display: inline-block; font-size: 1.25rem; letter-spacing: -0.01em; margin: 56px 0 6px;
+    border-bottom: 3px solid var(--teal); padding-bottom: 3px;
+  }
+  .h2-note { color: var(--muted); font-size: 0.92rem; margin-bottom: 20px; }
 
   /* ---- the four parts ---- */
   .parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
   .part {
-    background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+    background: var(--card2); border: 1.5px solid var(--line-soft); border-radius: 12px; padding: 16px;
   }
   .part b { display: block; margin-bottom: 4px; }
-  .part .count { float: right; color: var(--accent); font-weight: 700; font-size: 0.9rem; }
+  .part .count { float: right; color: var(--decision); font-weight: 700; font-size: 0.9rem; }
   .part p { color: var(--muted); font-size: 0.87rem; }
 
   /* ---- flow ---- */
   .flow { margin-top: 8px; }
   .node {
-    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-    padding: 18px 20px; position: relative;
+    background: var(--card); border: 1.5px solid var(--line-mid); border-radius: 12px;
+    padding: 18px 20px; position: relative; box-shadow: var(--shadow-sm);
   }
   .node h3 { font-size: 1.02rem; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .node p { color: var(--muted); font-size: 0.9rem; margin-top: 6px; }
@@ -70,52 +123,52 @@
   .badge.decision { color: var(--decision); background: var(--decision-soft); }
   .badge.gate { color: var(--gate); background: var(--gate-soft); }
   .badge.output { color: var(--output); background: var(--output-soft); }
-  .node.decision { border-color: color-mix(in srgb, var(--decision) 45%, var(--border)); }
-  .node.gate { border-color: color-mix(in srgb, var(--gate) 55%, var(--border)); border-width: 2px; }
-  .node.output { border-color: color-mix(in srgb, var(--output) 45%, var(--border)); }
+  .node.decision { border-color: var(--decision); box-shadow: 2px 2px 0 color-mix(in srgb, var(--decision) 45%, transparent); }
+  .node.gate { border-color: var(--gate); border-width: 2px; box-shadow: 2px 2px 0 color-mix(in srgb, var(--gate) 45%, transparent); }
+  .node.output { border-color: var(--output); box-shadow: 2px 2px 0 color-mix(in srgb, var(--output) 45%, transparent); }
   .connector {
-    width: 2px; height: 26px; background: var(--border); margin: 0 auto; position: relative;
+    width: 2px; height: 26px; background: var(--line-mid); margin: 0 auto; position: relative;
   }
   .connector::after {
     content: ""; position: absolute; bottom: -1px; left: 50%; transform: translateX(-50%);
-    border: 5px solid transparent; border-top: 7px solid var(--border); border-bottom: 0;
+    border: 5px solid transparent; border-top: 7px solid var(--line-mid); border-bottom: 0;
   }
   .quote {
     margin-top: 10px; padding: 10px 14px; border-left: 3px solid var(--accent);
     background: var(--accent-soft); border-radius: 0 8px 8px 0; font-size: 0.9rem;
   }
   .node .outcome {
-    margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border);
-    font-size: 0.88rem; color: var(--text);
+    margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line-soft);
+    font-size: 0.88rem; color: var(--ink);
   }
   .outcome b { color: var(--output); }
 
   /* ---- archetype ladder ---- */
   .ladder { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 14px; }
   .rung {
-    border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
-    background: var(--bg); font-size: 0.83rem;
+    border: 1.5px solid var(--line-soft); border-radius: 10px; padding: 10px 12px;
+    background: var(--card2); font-size: 0.83rem;
   }
   .rung b { display: block; font-size: 0.88rem; margin-bottom: 3px; }
   .rung span { color: var(--muted); }
-  .rung.start { border-color: color-mix(in srgb, var(--output) 50%, var(--border)); }
+  .rung.start { border-color: var(--output); background: var(--output-soft); }
   .rung.start b::after {
     content: "start here"; display: inline-block; margin-left: 7px; font-size: 0.62rem;
     font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--output);
   }
   .ladder-label {
-    margin-top: 10px; font-size: 0.78rem; color: var(--decision); font-weight: 600;
+    margin-top: 10px; font-size: 0.78rem; color: var(--decision); font-weight: 700;
     text-align: right; letter-spacing: 0.02em;
   }
   .dial {
-    margin-top: 14px; padding: 12px 14px; border: 1px dashed var(--border);
+    margin-top: 14px; padding: 12px 14px; border: 1.5px dashed var(--line-mid);
     border-radius: 10px; font-size: 0.85rem; color: var(--muted);
   }
-  .dial b { color: var(--text); }
+  .dial b { color: var(--ink); }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; align-items: center; }
   .chip {
-    border: 1px solid var(--border); background: var(--bg); padding: 2px 10px;
-    border-radius: 999px; font-size: 0.78rem; color: var(--text);
+    border: 1.5px solid var(--line-soft); background: var(--card2); padding: 2px 10px;
+    border-radius: 999px; font-size: 0.78rem; color: var(--ink);
   }
   .chip-arrow { color: var(--muted); font-size: 0.78rem; }
 
@@ -143,32 +196,41 @@
 
   /* ---- decisions live / block map ---- */
   .groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
-  .group { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
-  .group h3 { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); margin-bottom: 10px; }
+  .group { background: var(--card2); border: 1.5px solid var(--line-soft); border-radius: 12px; padding: 16px; }
+  .group h3 { display: inline-block; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink); font-weight: 800; border-bottom: 3px solid var(--teal); padding-bottom: 2px; margin-bottom: 10px; }
   .group dl { font-size: 0.86rem; }
   .group dt { font-weight: 600; margin-top: 9px; }
   .group dd { color: var(--muted); margin: 1px 0 0; }
 
   /* ---- status ---- */
   .status { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
-  .status div { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+  .status div { background: var(--card2); border: 1.5px solid var(--line-soft); border-radius: 12px; padding: 16px; }
   .status h3 { font-size: 0.9rem; margin-bottom: 8px; }
   .status ul { padding-left: 20px; font-size: 0.88rem; color: var(--muted); }
   .status li { margin-top: 3px; }
   .done h3 { color: var(--output); }
 
   /* ---- footer questions ---- */
-  .questions { border-top: 1px solid var(--border); margin-top: 56px; padding-top: 24px; }
+  .questions { border-top: 1.5px solid var(--line-soft); margin-top: 56px; padding-top: 24px; }
+  .q-kicker { display: inline-block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--decision); }
   .questions ul { list-style: none; padding: 0; margin-top: 12px; display: grid; gap: 8px; }
   .questions li { font-size: 0.92rem; font-style: italic; color: var(--muted); padding-left: 18px; position: relative; }
-  .questions li::before { content: "?"; position: absolute; left: 0; color: var(--accent); font-weight: 700; font-style: normal; }
+  .questions li::before { content: "?"; position: absolute; left: 0; color: var(--decision); font-weight: 700; font-style: normal; }
+
+  @media (prefers-reduced-motion: reduce) {
+    h1.display .lt { animation: none; }
+  }
 </style>
 </head>
 <body>
 <main>
-  <span class="kicker">System Design Kitchen</span>
-  <h1>How a design gets made</h1>
-  <p class="subtitle">The kitchen turns a project brief into a system design doc by walking a fixed sequence of stages. Architecture is deliberately late in the sequence — the expensive mistakes all happen before the first component is chosen.</p>
+  <div class="hero">
+    <span class="kicker">System Design Kitchen</span>
+    <h1 class="display" aria-label="How a design gets made">
+      <span class="lt" style="--i:0">How</span>&nbsp;<span class="lt" style="--i:1">a</span>&nbsp;<span class="lt cA" style="--i:2">design</span>&nbsp;<span class="lt" style="--i:3">gets</span>&nbsp;<span class="lt" style="--i:4">made</span>
+    </h1>
+    <p class="subtitle">The kitchen turns a project brief into a system design doc by walking a fixed sequence of stages. Architecture is deliberately late in the sequence — the expensive mistakes all happen before the first component is chosen.</p>
+  </div>
 
   <h2>The four parts</h2>
   <p class="h2-note">Each part exists to answer a different question.</p>
@@ -180,7 +242,7 @@
   </div>
 
   <h2>The workflow</h2>
-  <p class="h2-note">Amber nodes are where you make decisions. The red node is a hard gate. The dashed purple line is the only sanctioned way complexity enters a design.</p>
+  <p class="h2-note">Fuchsia nodes are where you make decisions. The red node is a hard gate. The dashed fuchsia line is the only sanctioned way complexity enters a design.</p>
 
   <div class="flow">
     <div class="node">
@@ -261,7 +323,7 @@
 
       <div class="node">
         <h3><span class="stage-no">7</span> Build, then evaluate</h3>
-        <p>Evals are automated scoring <i>plus</i> reading real transcripts — a felt “off” is a finding, never overruled by a green dashboard. When an eval shows the simpler choice failing on the real problem, follow the purple line: climb one rung, re-run the affected block decisions, update the doc.</p>
+        <p>Evals are automated scoring <i>plus</i> reading real transcripts — a felt “off” is a finding, never overruled by a green dashboard. When an eval shows the simpler choice failing on the real problem, follow the fuchsia line: climb one rung, re-run the affected block decisions, update the doc.</p>
       </div>
 
       <div class="loop-fallback">↩ Feedback loop: an eval shows the simpler rung failing → climb exactly one rung (back to stages 4–5) and re-decide the affected blocks.</div>
@@ -327,7 +389,7 @@
   </div>
 
   <div class="questions">
-    <span class="kicker">The questions the kitchen keeps asking</span>
+    <span class="q-kicker">The questions the kitchen keeps asking</span>
     <ul>
       <li>Are we solving the real problem, or the one that was easiest to state?</li>
       <li>Is this system working for the user, or demanding something from them?</li>
