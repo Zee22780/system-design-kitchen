@@ -34,6 +34,7 @@ Turns "adoption bends the architecture" into concrete design decisions: where th
 - **Surfacing policy is a designed artifact** (calm technology): async and peripheral by default; interruptions only on genuine signal, defined explicitly ("what events justify a notification?"). Attention is a budget — spend it like one.
 - **Legibility is architecture**: "why did it do that?" must be answerable *by a user*, not just an operator — citations ([generation-grounding](generation-grounding.md)), visible actions, inspectable memory ([memory-state](memory-state.md)).
 - **Stakeholder work happens before architecture**: map who's affected / who decides / who resists / who champions; interview how the work happens today. The intake's Stage 2 exists because of this block.
+- **Interview the people the system acts *on*, not only the ones who commissioned it** ([PRINCIPLES.md](../PRINCIPLES.md) — The User Is Not a Default). The commissioner is the easiest person to reach and the least likely to be affected by the system's failure modes. When the room that specifies a system doesn't include the people it will be used on, the default user fills the gap — and every downstream block inherits it. Name the real users in specifics here; the design doc carries the names, and [evals](evals.md) turns them into slices.
 
 ### Current picks
 
@@ -48,6 +49,7 @@ As of 2026-07: not a tooling decision — but concrete defaults: start every new
 | Notification fatigue → muted → system effectively dead | Engagement with surfaced items decays | Genuine-signal bar for interruptions; periodic surfacing audit |
 | Users can't tell why it did something | Distrust of even-correct outputs; no correction loop | Legibility surfaces; show sources and reasoning |
 | Ladder never climbs | System stuck at rung 1 forever, value capped | Climbing criteria defined up front, reviewed against evals |
+| Requirements gathered only from the commissioning group | Adoption is uneven in a patterned way — the system fits one group's workflow and nobody else's | Interview the affected, not just the deciders; check the stakeholder map for who's missing before architecting |
 
 ## Interfaces
 

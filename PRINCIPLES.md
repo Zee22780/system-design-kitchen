@@ -64,6 +64,23 @@ The felt sense that an interaction is *off* arrives before any metric catches it
 
 **The design question to keep asking:** *What is this system perceiving about the person — and what is it missing?*
 
+## The User Is Not a Default
+
+**Source:** AI Design Philosophy — The User Is Not a Default, July 2026
+
+Every system is built for someone. When nobody says who, the answer defaults to a white man — in who builders picture using the thing, and in how they picture AI itself (the roundtable of knights: authority personified male, while every servile assistant shipped female). Both are the same unexamined reflex. The work isn't adding groups to a list; it's displacing that default so it stops being the silent answer, and designing across the actual range of people a system meets — women, non-binary people, Black, Indian, Asian, disabled, older, multilingual users, and whoever else this system serves. An unstated user is still a specification; it just isn't one anybody reviewed.
+
+The groups get named per design. What's fixed here is **where the default gets in** — those doors are finite even though the populations aren't, and checking them is what makes this a test suite rather than a sentiment.
+
+**What this means in practice:**
+- Each design names its real users in intake Stage 2 (question 2.8), in specifics — the library holds the commitment, the design doc holds the names
+- The **doors** get checked every design, whoever the users are: names, language variety, gender assumptions, system persona, refusal disparity, who was interviewed, whose transcripts get read ([evals](blocks/evals.md) carries the checks)
+- Evals are scored **disaggregated** — a single aggregate score hides this failure class by construction
+- "We had no data for that population" is a finding about the system, not an excuse for it
+- Where the default is unavoidable for now, it's stated in the design doc as a known limit — not left silent
+
+**The design question to keep asking:** *Who did we picture using this — and who did we quietly leave out?*
+
 ---
 
 # Part 2 — How Systems Are Built

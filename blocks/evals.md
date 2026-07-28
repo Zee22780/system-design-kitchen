@@ -17,6 +17,8 @@ Turns the intake's success criteria into measurement that runs continuously. Thi
 | | Shipping to real users | Options 2–3 minimum |
 | | In production | Option 4 |
 | Which component failed? | Can't tell | Component-level evals: retrieval measured separately from generation, tool selection separately from task success |
+| Who are the real users? | Named in specifics in intake | Slice the set by those users and score disaggregated |
+| | "Users," in the abstract | Stop — the default user is doing the specifying ([PRINCIPLES.md](../PRINCIPLES.md) — The User Is Not a Default) |
 
 ## Options
 
@@ -32,6 +34,9 @@ Turns the intake's success criteria into measurement that runs continuously. Thi
 - **The eval set is the crown jewel.** Build it from real queries and real failures, include the unanswerable and the adversarial, and grow it every time production surprises you. 50 good cases beat 500 synthetic ones.
 - **Transcript reading is a first-class method, not a fallback** ([PRINCIPLES.md](../PRINCIPLES.md) — Texture Is Signal). A standing cadence, read with the aperture open: how did this land on someone tired, anxious, struggling? A felt "off" is a finding to chase down — **never overruled by a green dashboard**.
 - Measure component-level and end-to-end separately; otherwise every regression is a mystery.
+- **Score disaggregated, not just aggregate** ([PRINCIPLES.md](../PRINCIPLES.md) — The User Is Not a Default). A single average hides failures concentrated on one group by construction: a 4% slice scoring 40% moves the headline number by two points. Slice by the users the design named, and treat a gap between slices as a defect, not a data artifact.
+- **The doors are checked in their home blocks; this block is where the check runs.** Each block owns the default it can let in — [indexing-retrieval](indexing-retrieval.md) (names), [query-processing](query-processing.md) (language variety), [generation-grounding](generation-grounding.md) (gender assumptions and system persona), [guardrails-safety](guardrails-safety.md) (refusal disparity), [experience-adoption](experience-adoption.md) (who was interviewed). Every one of them names cases this block must carry.
+- **Sample transcript review across slices deliberately**, not by whichever transcript is convenient — convenience sampling reproduces the default.
 - Evals also serve [experience-adoption](experience-adoption.md): the autonomy ladder's climbing criteria are eval results.
 
 ### Current picks
@@ -50,9 +55,11 @@ As of 2026-07:
 | Judge bias | Scores diverge from human labels | Calibration checks; rubrics over open-ended scoring |
 | Overfitting to the eval set | Eval scores climb, production quality doesn't | Held-out cases; rotate; keep the set growing |
 | Evals skipped under deadline | "We'll eval after launch" | The kitchen's rule: complexity claims without evals are vibes; design docs must name the eval plan |
+| Aggregate score hides a group | Headline metric healthy; a slice is failing, or those users quietly stop showing up | Disaggregated scoring as the default view; a slice gap is a defect with an owner |
+| Eval set written in the builder's own voice | Every case phrased the way the team talks; slices pass because they were never really tested | Source cases from real user language; where a population has no traffic yet, write the limit down rather than scoring around it |
 
 ## Interfaces
 
-- **Upstream:** success criteria and eval plan from the Rule Zero gate ([design-questionnaire](../intake/design-questionnaire.md)); every other block names what this block measures for it
+- **Upstream:** success criteria and eval plan from the Rule Zero gate ([design-questionnaire](../intake/design-questionnaire.md)); the named users from Stage 2 (question 2.8), which define the eval slices; every other block names what this block measures for it
 - **Downstream:** eval results gate archetype/block escalations and autonomy-ladder climbs ([experience-adoption](experience-adoption.md)); regression suite gates changes
 - **Measured by:** itself — judge-vs-human agreement and eval-set-vs-production drift are the meta-metrics

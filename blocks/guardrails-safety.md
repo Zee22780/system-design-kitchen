@@ -31,6 +31,7 @@ Enumerates the never-events (actions or outputs that must not occur regardless o
 - **Prompt injection deserves specific design, not vibes**: any RAG or browsing system feeds the model attacker-writable text. Mitigations are architectural — least-privilege tools per context, no high-risk actions in the same loop that reads untrusted content, treat "the model decided to" as untrusted after untrusted input. Layer 2 heuristics catch the lazy attacks only.
 - ACL enforcement belongs in **retrieval** (filter before the model sees it), never in the prompt ("don't reveal X" is not access control).
 - Guardrails have an adoption cost: a system that refuses constantly or gates everything dies of uselessness ([experience-adoption](experience-adoption.md)). Tune both error directions with [evals](evals.md).
+- **False refusals are not evenly distributed** ([PRINCIPLES.md](../PRINCIPLES.md) — The User Is Not a Default). Content classifiers over-flag AAVE and reclaimed language — a well-documented disparity that arrives inside layer 2 by default, since you inherit whatever the provider's moderation endpoint learned. Left unmeasured, it ships as the system refusing some users more than others, and they experience it as being treated as a threat. Measure false-refusal rate **by slice**, not just in aggregate; a gap between slices is a defect with an owner.
 
 ### Current picks
 
@@ -48,6 +49,7 @@ As of 2026-07:
 | Never-event enforced only by prompt | Works until it doesn't; found in an incident | Every never-event maps to a layer 1/4 mechanism — audit the list |
 | PII leaks into logs or the index | Compliance finding | Scrub at ingestion and logging boundaries; retention policy |
 | Over-tight guardrails kill usefulness | Refusal complaints; usage decay | Measure false-refusal rate alongside false-allow rate |
+| Refusals concentrated on one group | Aggregate false-refusal rate looks acceptable; those users churn quietly and rarely file the complaint | Disaggregated false-refusal scoring ([evals](evals.md)); audit inherited moderation endpoints rather than trusting them as neutral |
 | Guardrail silently broken by a refactor | Nothing — until an incident | Never-event test cases in the regression suite |
 
 ## Interfaces

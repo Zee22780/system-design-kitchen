@@ -43,6 +43,9 @@ A completed intake produces: a problem statement, success criteria with an eval 
 | 2.5 | Blast radius of a wrong answer or action — reversible? visible to whom? | Autonomy rung; [guardrails](../blocks/guardrails-safety.md) layers; [grounding](../blocks/generation-grounding.md) refusal tuning |
 | 2.6 | What is allowed to interrupt whom? What's fine arriving async? | [experience-adoption](../blocks/experience-adoption.md) surfacing policy; [cost-latency](../blocks/cost-latency-models.md) sync/async |
 | 2.7 | Is this replacing a workflow someone owns? Who loses something? | Adoption risk; where the champion must come from |
+| 2.8 | **Name the users, in specifics** — who actually shows up? Names and name forms, languages and dialects, genders, access needs. Then: who is *not* in the room for 2.2, and who does this system act **on** rather than *for*? | The eval slices ([evals](../blocks/evals.md)); the doors in [indexing-retrieval](../blocks/indexing-retrieval.md) (names) · [query-processing](../blocks/query-processing.md) (language) · [generation-grounding](../blocks/generation-grounding.md) (gender, persona) · [guardrails](../blocks/guardrails-safety.md) (refusal disparity) |
+
+> **2.8 is the anti-default question** ([PRINCIPLES.md](../PRINCIPLES.md) — The User Is Not a Default). Left blank, it doesn't stay blank — it fills with a white man, and every block downstream inherits him. "General public" and "internal staff" are not answers; they're the blank wearing a hat. If a population genuinely can't be named yet, write that down as a known limit rather than letting the default stand in for it.
 
 ---
 

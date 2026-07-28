@@ -16,6 +16,8 @@ Assembles retrieved content into the model's context and constrains the answer t
 | | Yes — adoption depends on checkability | Option 2+ (citations are legibility, not decoration) |
 | Should the model use its own knowledge? | Corpus-only answers | Explicit grounding contract + refusal behavior |
 | | Blend allowed | Require the answer to distinguish sourced from general knowledge |
+| Does the answer refer to people the sources don't gender? | Yes | Grounding contract must cover it — no inferred pronouns, no occupational defaults |
+| Has the system's persona been chosen, or inherited? | Inherited | Decide it deliberately; a default persona is still a persona |
 | Query volume × answer stakes? | High stakes, affordable latency | Option 4 |
 
 ## Options
@@ -30,6 +32,8 @@ Assembles retrieved content into the model's context and constrains the answer t
 - The failure this block exists to prevent: retrieval returns nothing useful and the model **answers anyway** from parametric knowledge. That default is fluent, confident, and wrong about your business.
 - Refusal tuning is two-sided: too lax leaks hallucinations, too eager makes the system useless and kills adoption. Eval both directions.
 - Option 4 is partly **scaffolding** — it compensates for models' imperfect instruction-grounding, so re-evaluate its cost as models improve; citation *display* (option 2) is not scaffolding, because humans needing to verify never goes away.
+- **Ungrounded gender is ungrounded generation** ([PRINCIPLES.md](../PRINCIPLES.md) — The User Is Not a Default). If the sources don't state someone's gender, an inferred pronoun is a hallucinated claim about a real person — the same defect class this block already exists to prevent, and it should sit in the grounding contract beside the others. Watch for *he* as the unmarked default, occupational defaults (he/doctor, she/nurse), and schemas that force a binary or demand gender the system never needed.
+- **The system's own persona is a design decision, not a byproduct.** The industry's inherited defaults are legible: authority personified male, servile assistants shipped female. Whatever voice this system has, choose it — and if it doesn't need a gendered persona, don't give it one. *(If the system generates or interprets imagery, the same applies to what it produces unprompted for "a doctor," "a CEO," and to performance across skin tone.)*
 
 ### Current picks
 
@@ -48,6 +52,7 @@ As of 2026-07:
 | Over-eager refusal | "I can't find that" on answerable questions; users stop asking | Unanswerable-set evals measure both false-refusal and false-answer rates |
 | Retrieval noise degrades a right answer | Hedgy, bloated answers; quality drops as k rises | Fix upstream in [indexing-retrieval](indexing-retrieval.md); don't paper over with prompt work |
 | Stale sources answered as current | Correct-at-index-time answers that are wrong today | Surface source dates in answers; freshness from [ingestion-pipeline](ingestion-pipeline.md) |
+| Gender asserted where sources are silent | Misgendered colleagues and customers in generated text; usually reported by the person, not caught by faithfulness scoring | Put it in the grounding contract; add unstated-gender cases to the faithfulness set ([evals](evals.md)) |
 
 ## Interfaces
 

@@ -21,6 +21,8 @@ Run Stage 1 of `intake/design-questionnaire.md` conversationally.
 
 Work Stages 2 and 3 of `intake/design-questionnaire.md`. Only ask what the conversation hasn't already answered; batch related questions (use AskUserQuestion with multiple questions where available). Record every answer — each maps to a block decision and gets cited as rationale later.
 
+**Always ask 2.8 explicitly, and don't accept a non-answer.** "General public," "internal staff," "everyone," or silence are the default wearing a hat — press once for specifics: name forms, languages and dialects, genders, access needs, and who the system acts *on* rather than *for*. These answers become the eval slices and drive the door checks in Phase 4, so a blank here propagates into every block. If the user genuinely doesn't know yet, record it as a named open question and a stated limit in the design doc — never let it pass silently.
+
 ## Phase 3 — Route to an archetype
 
 Use the routing table at the bottom of the questionnaire. Rules:
@@ -37,6 +39,7 @@ Open the chosen archetype in `archetypes/` and work every row of its manifest:
 - Vendor/tool picks come only from each block's "Current picks," and get dated in the doc.
 - Tag anything that compensates for current model limits as **scaffolding**.
 - Derive the never-events list and map each to a layer-1 (code) enforcement.
+- **Run the door checks against the 2.8 answers** (`PRINCIPLES.md` — The User Is Not a Default). Each block that owns a door names the cases it needs: `indexing-retrieval` (name forms), `query-processing` (language variety), `generation-grounding` (gender assumptions, system persona), `guardrails-safety` (refusal disparity), `experience-adoption` (who was interviewed). Carry the resulting cases into the eval plan as slices — the check is only real if it produces test cases.
 
 ## Phase 5 — Produce the two outputs
 
@@ -47,13 +50,13 @@ Ask where to write (default: a `docs/design/` folder in the target project; fall
 Follow the archetype's design-doc checklist as the table of contents. Structure:
 
 1. Problem statement + success criteria (verbatim from the gate)
-2. Stakeholders & adoption: map, starting autonomy rung, written climbing criteria
+2. Stakeholders & adoption: map, starting autonomy rung, written climbing criteria — plus **the named users from 2.8 in specifics**, who was not in the room, and any population named as a known limit
 3. Archetype + why — including the simpler rung considered and the escalation condition
 4. Block decisions table: block · choice · rationale (intake answer) · deviation-from-default flag
 5. Data flow (from the archetype, adapted)
 6. Failure modes & detection (from the chosen blocks, filtered to relevant)
 7. Never-events → enforcement mechanism
-8. Eval plan (from the Stage 1 sketch, expanded per `blocks/evals.md`)
+8. Eval plan (from the Stage 1 sketch, expanded per `blocks/evals.md`) — including **the slices from 2.8 and the door-check cases from Phase 4**, with the note that scoring is reported disaggregated, not only in aggregate
 9. Cost & latency budgets (per task/query, from intake 3.8–3.9)
 10. Scaffolding tags — components expected to be deleted as models improve
 11. Open questions

@@ -20,6 +20,7 @@ Decides how content is indexed and matched to queries — the component most res
 | | Seconds are fine | Rerank freely |
 | How often does content change? | Rarely | Any option |
 | | Continuously | Weight index-update cost heavily (see [ingestion-pipeline](ingestion-pipeline.md)) |
+| Do queries contain people's names? | Yes | Test recall on the name forms your users actually have, not the ones the model was trained on |
 | What are queries actually asking about? | Facts located *within* documents | Options 2–4 |
 | | Relationships *across* documents, corpus-wide synthesis ("how do X and Y relate", "themes across everything") | Option 5 (graph) — after proving Options 2–4 fail on those queries |
 
@@ -37,6 +38,7 @@ Decides how content is indexed and matched to queries — the component most res
 - Option 4's reranker is often partial **scaffolding**: it compensates for weak first-stage recall and weak model tolerance of noisy context. Re-evaluate it when either improves.
 - Option 5 is heavily over-adopted. Many "relational" queries are answered by hybrid retrieval plus a synthesis step, or by [query-processing](query-processing.md) decomposition. It also **composes with, not replaces**, options 2–4: keep chunk retrieval alongside the graph, and keep source chunks reachable from graph nodes.
 - Retrieval quality problems are frequently chunking problems in disguise — check [chunking-strategy](chunking-strategy.md) before adding retrieval machinery.
+- **Name recall is a distributional problem, not an edge case** ([PRINCIPLES.md](../PRINCIPLES.md) — The User Is Not a Default). Embeddings and tokenizers degrade on names outside their training distribution, and BM25 doesn't rescue you when the spelling varies. Test: transliteration variants (Muhammad/Mohammed/Mohamad, Xiao/Hsiao), family-name-first ordering, diacritics and their stripped forms, mononyms, multi-part and hyphenated surnames. Whose names break is not random — it tracks who the index was built for.
 
 ### Current picks
 
@@ -57,6 +59,7 @@ As of 2026-07:
 | Top-k noise drowns the signal | Long, hedging, partially-wrong answers | Tune k with evals; rerank or threshold scores |
 | Cost blowup from per-query rerank/embed calls | Bill, not behavior | Per-query cost budget in [cost-latency-models](cost-latency-models.md) |
 | Graph extraction errors propagate into every answer that touches them | Confidently wrong claims about relationships; only caught by audit | Sample-audit extracted entities/relations; keep source chunks reachable from graph nodes so answers can cite originals |
+| Recall collapses on a subset of names | Invisible in aggregate recall; shows up as *those* users concluding the system doesn't know them | Name-variant cases in the eval set, scored disaggregated ([evals](evals.md)); fall back to fuzzy/phonetic matching where exactness isn't required |
 
 ## Interfaces
 
