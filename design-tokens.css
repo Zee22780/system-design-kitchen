@@ -1,0 +1,107 @@
+/* ============================================================
+   System Design Kitchen — design tokens · v1 · 2026-07-28
+   ============================================================
+   The single edit-point for the kitchen's visual language.
+
+   IMPORTANT: diagrams and design docs are fully self-contained
+   (no external requests), so they never <link> this file. These
+   values are COPIED into each file's :root. When a token changes
+   here, re-propagate to:
+     - diagrams/*.html  (canonical exemplar: diagrams/pipeline-rag.html)
+     - designs/<project>/*-design.html
+   If a file ever disagrees with this sheet, pipeline-rag.html wins
+   until this sheet is updated to match.
+
+   Semantic contract (the legend depends on these meanings):
+     --accent    cobalt   = model call / model decision
+     --gate      red      = guardrail / hard gate
+     --output    green    = output / store
+     --decision  fuchsia  = decision · star accent (current rung,
+                            callouts, escalation/feedback loop)
+     --teal               = display-only structure (title accent
+                            letters, section underlines) — carries
+                            NO semantic meaning in the legend
+     dashed border        = optional / designed-not-built
+     double border        = store
+   ============================================================ */
+
+:root {
+  /* ---- neutrals ---- */
+  --bg: #ffffff;                       /* page ground (under the grid) */
+  --card: #ffffff;                     /* card fill */
+  --card2: #f7f5fa;                    /* lane panel fill (lilac) */
+  --ink: #1a141c;                      /* text */
+  --muted: #6e6678;                    /* secondary text */
+  --line: #1a141c;                     /* full-strength stroke (pills, chips) */
+  --line-soft: rgba(26, 20, 28, .16);  /* lane hairline borders */
+  --line-mid: rgba(26, 20, 28, .38);   /* card borders, callout border */
+
+  /* ---- semantic palette ---- */
+  --accent: #2451d6;   --accent-soft: #2451d62e;    /* model call — cobalt */
+  --decision: #c91fa4; --decision-soft: #e02cb82b;  /* decision — fuchsia */
+  --gate: #e0302c;     --gate-soft: #e0302c29;      /* guardrail — red */
+  --output: #2e7d3d;   --output-soft: #3e8e4b2b;    /* output/store — leaf */
+  --teal: #0e9384;                                  /* display-only accent */
+  --loop: #c91fa4;                                  /* feedback loop = decision */
+
+  /* ---- texture & depth ---- */
+  --grid: rgba(26, 20, 28, .05);          /* blueprint grid line (28px cell) */
+  --sshadow: rgba(26, 20, 28, .22);       /* lane scroll-edge shadow */
+  --shadow: 3px 3px 0 rgba(26, 20, 28, .3);     /* offset shadow — hover/callout */
+  --shadow-sm: 2px 2px 0 rgba(26, 20, 28, .3);  /* offset shadow — resting */
+  /* colored card shadows are derived, not stored:
+     2px 2px 0 color-mix(in srgb, var(--<semantic>) 45%, transparent)
+     (55% on hover, offset 3px 3px) */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141017; --card: #141017; --card2: #1f1a24;
+    --ink: #f2edf5; --muted: #a79db2; --line: #f2edf5;
+    --line-soft: rgba(242, 237, 245, .2);
+    --line-mid: rgba(242, 237, 245, .4);
+
+    --accent: #86a3ff;   --accent-soft: #86a3ff2e;
+    --decision: #ff6ad5; --decision-soft: #ff6ad52b;
+    --gate: #ff7a66;     --gate-soft: #ff7a662b;
+    --output: #7bd389;   --output-soft: #7bd3892b;
+    --teal: #45d6c5;
+    --loop: #ff6ad5;
+
+    --grid: rgba(242, 237, 245, .05);
+    --sshadow: rgba(0, 0, 0, .55);
+    --shadow: 3px 3px 0 rgba(0, 0, 0, .4);
+    --shadow-sm: 2px 2px 0 rgba(0, 0, 0, .4);
+  }
+}
+
+/* ---- hero scope ----
+   The indigo hero block re-scopes the tokens so children adapt
+   without new classes. Chosen over near-black and rich violet. */
+.hero {
+  --ink: #f3f2fa; --muted: #a9b4dd; --line: #f3f2fa;
+  --card: #16204f; --card2: #16204f;
+  --accent: #86a3ff; --decision: #ff6ad5; --gate: #ff7a66; --teal: #45d6c5;
+  --line-mid: rgba(243, 242, 250, .4);
+  --shadow-sm: 2px 2px 0 rgba(0, 0, 0, .5);
+  background: #1d2766;   /* dark mode: #1b2455 */
+}
+
+/* ============================================================
+   Non-color tokens (by convention, not custom properties)
+   ------------------------------------------------------------
+   Type      font: 16px/1.55 "Helvetica Neue", Helvetica, Arial,
+                   -apple-system, sans-serif  (system-only; no webfonts)
+             display title: clamp(2.4–2.6rem … 4.2–4.6rem), uppercase,
+                   800 weight, -.03em tracking, .98 line-height
+             lane header: .84rem uppercase 800, 3px teal underline
+             card title: .88rem · card body: .74rem · notes: .82rem
+   Radii     cards 12px · lanes 16px · callout 14px · hero 20px · pills 999px
+   Grid      28px cell, 1px line (body background, both axes)
+   Layout    main max-width 1300px (880px for text-heavy pages) ·
+             card width 123px · flow gap 6px · arrow min-width 34px
+   Motion    (all CSS-only; disabled under prefers-reduced-motion)
+             title letters: .55s staggered 60ms, red→fuchsia flash
+             card entrance: .45s rise, 80ms stagger
+             arrows: 1.6s nudge loop, .22s ripple stagger along the flow
+   ============================================================ */
