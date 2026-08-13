@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Travel Sketch Layout Composer — Architecture &amp; Design</title>
+<style>
+  :root {
+    --bg: #ffffff; --card: #ffffff; --card2: #f7f5fa; --ink: #1a141c; --muted: #6e6678;
+    --line: #1a141c;
+    --accent: #2451d6; --accent-soft: #2451d62e;           /* model call — cobalt */
+    --decision: #c91fa4; --decision-soft: #e02cb82b;        /* decision — fuchsia */
+    --teal: #0e9384;
+    --gate: #e0302c; --gate-soft: #e0302c29;                /* guardrail — red */
+    --output: #2e7d3d; --output-soft: #3e8e4b2b;            /* output — leaf */
+    --loop: #c91fa4;
+    --line-soft: rgba(26, 20, 28, .16);
+    --line-mid: rgba(26, 20, 28, .38);
+    --sshadow: rgba(26, 20, 28, .22);
+    --grid: rgba(26, 20, 28, .05);
+    --shadow: 3px 3px 0 rgba(26, 20, 28, .3);
+    --shadow-sm: 2px 2px 0 rgba(26, 20, 28, .3);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141017; --card: #141017; --card2: #1f1a24; --ink: #f2edf5; --muted: #a79db2;
+      --line: #f2edf5;
+      --accent: #86a3ff; --accent-soft: #86a3ff2e;
+      --decision: #ff6ad5; --decision-soft: #ff6ad52b;
+      --teal: #45d6c5;
+      --gate: #ff7a66; --gate-soft: #ff7a662b;
+      --output: #7bd389; --output-soft: #7bd3892b;
+      --loop: #ff6ad5;
+      --line-soft: rgba(242, 237, 245, .2);
+      --line-mid: rgba(242, 237, 245, .4);
+      --sshadow: rgba(0, 0, 0, .55);
+      --grid: rgba(242, 237, 245, .05);
+      --shadow: 3px 3px 0 rgba(0, 0, 0, .4);
+      --shadow-sm: 2px 2px 0 rgba(0, 0, 0, .4);
+    }
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    background:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px),
+      var(--bg);
+    background-size: 28px 28px, 28px 28px, auto;
+    color: var(--ink);
+    font: 16px/1.55 "Helvetica Neue", Helvetica, Arial, -apple-system, sans-serif;
+    padding: 48px 20px 72px;
+  }
+  main { max-width: 1300px; margin: 0 auto; }
+
+  /* ---------- hero ---------- */
+  .hero {
+    --ink: #f3f2fa; --muted: #a9b4dd; --line: #f3f2fa;
+    --card: #16204f; --card2: #16204f;
+    --accent: #86a3ff; --decision: #ff6ad5; --gate: #ff7a66; --teal: #45d6c5;
+    --line-mid: rgba(243, 242, 250, .4);
+    --shadow-sm: 2px 2px 0 rgba(0, 0, 0, .5);
+    background: #1d2766; color: var(--ink);
+    border-radius: 20px; padding: 34px 36px 30px; margin-bottom: 26px;
+  }
+  @media (prefers-color-scheme: dark) {
+    .hero { background: #1b2455; }
+  }
+  .kicker {
+    display: inline-block; font-size: .72rem; font-weight: 700;
+    letter-spacing: .16em; text-transform: uppercase;
+    border: 1.5px solid var(--line); border-radius: 999px; padding: 4px 12px;
+    background: var(--card); box-shadow: var(--shadow-sm); margin-bottom: 18px;
+  }
+  h1.display {
+    font-size: clamp(2.1rem, 5.6vw, 3.9rem); line-height: .98;
+    letter-spacing: -.03em; text-transform: uppercase; font-weight: 800;
+  }
+  h1.display .lt {
+    display: inline-block;
+    animation: lt-in .55s cubic-bezier(.2, .7, .3, 1.2) backwards;
+    animation-delay: calc(var(--i) * 60ms);
+    transition: transform .2s ease, color .2s ease;
+  }
+  h1.display .lt:hover { transform: translateY(-.07em) rotate(-4deg); color: var(--decision); }
+  @keyframes lt-in {
+    0%   { opacity: 0; transform: translateY(.45em); color: var(--gate); }
+    55%  { opacity: 1; color: var(--decision); }
+    100% { opacity: 1; transform: none; }
+  }
+  h1.display .cR { color: var(--teal); }
+  h1.display .cA { color: var(--decision); }
+  h1.display .cG { color: var(--accent); }
+  .subtitle { color: var(--muted); margin-top: 14px; max-width: 66ch; font-size: 1.02rem; }
+  .meta { font-size: .78rem; color: var(--muted); margin-top: 10px; }
+  .meta b { color: var(--ink); }
+
+  /* ---------- rung ladder ---------- */
+  .rungs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 20px; font-size: .78rem; color: var(--muted); }
+  .rung { border: 1.5px solid var(--line); border-radius: 999px; padding: 3px 12px; background: var(--card); color: var(--ink); }
+  .rung.current {
+    background: var(--decision); border-color: var(--line); color: #1a141c;
+    font-weight: 700; box-shadow: var(--shadow-sm);
+  }
+
+  /* ---------- problem statement ---------- */
+  .problem {
+    margin-top: 4px; padding: 18px 20px; border: 1.5px solid var(--accent);
+    background: var(--accent-soft); border-radius: 14px; font-size: 1.02rem; line-height: 1.5;
+    box-shadow: 2px 2px 0 color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+
+  /* ---------- legend ---------- */
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: .76rem; color: var(--muted); margin: 22px 0 2px; }
+  .key { display: inline-flex; align-items: center; gap: 6px; }
+  .sw { width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid var(--line); background: var(--card); }
+  .sw.llm { background: var(--accent-soft); border-color: var(--accent); }
+  .sw.opt { border-style: dashed; }
+  .sw.gate { border-color: var(--gate); background: var(--gate-soft); }
+
+  /* ---------- lanes ---------- */
+  .lane {
+    margin-top: 22px; border: 1.5px solid var(--line-soft); border-radius: 16px;
+    padding: 14px 12px 14px 14px; background: var(--card2);
+  }
+  .lane h2 {
+    display: inline-block; font-size: .84rem; text-transform: uppercase;
+    letter-spacing: .1em; font-weight: 800; color: var(--ink);
+    border-bottom: 3px solid var(--teal); padding-bottom: 3px;
+  }
+  .lane.future { border-style: dashed; border-color: var(--line-mid); }
+  .lane.future h2 { color: var(--muted); border-bottom-color: var(--line-mid); }
+  .lane-note { font-size: .82rem; color: var(--muted); margin: 8px 0 10px; }
+  .flow {
+    display: flex; align-items: stretch; gap: 6px; overflow-x: auto; padding: 6px 3px 8px;
+    background:
+      linear-gradient(to right, var(--card2) 30%, transparent) left/40px 100% no-repeat local,
+      linear-gradient(to left, var(--card2) 30%, transparent) right/40px 100% no-repeat local,
+      radial-gradient(farthest-side at 0 50%, var(--sshadow), transparent) left/12px 100% no-repeat scroll,
+      radial-gradient(farthest-side at 100% 50%, var(--sshadow), transparent) right/12px 100% no-repeat scroll;
+  }
+  .comp {
+    flex: none; width: 132px; border: 1.5px solid var(--line-mid); border-radius: 12px;
+    padding: 10px 12px; background: var(--card); box-shadow: var(--shadow-sm);
+    transition: transform .18s ease, box-shadow .18s ease;
+    animation: rise .45s cubic-bezier(.2, .7, .3, 1.1) backwards;
+  }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+  .flow > .comp:nth-child(3), .xcut > .comp:nth-child(2) { animation-delay: .08s; }
+  .flow > .comp:nth-child(5), .xcut > .comp:nth-child(3) { animation-delay: .16s; }
+  .flow > .comp:nth-child(7), .xcut > .comp:nth-child(4) { animation-delay: .24s; }
+  .flow > .comp:nth-child(9)  { animation-delay: .32s; }
+  .flow > .comp:nth-child(11) { animation-delay: .4s; }
+  .flow > .comp:nth-child(13) { animation-delay: .48s; }
+  .comp:hover { transform: translateY(-3px) rotate(-.4deg); box-shadow: var(--shadow); }
+  .comp b { display: block; font-size: .88rem; letter-spacing: -.01em; margin-bottom: 2px; }
+  .comp span { font-size: .74rem; color: var(--muted); line-height: 1.35; }
+  .comp.llm { background: var(--accent-soft); border-color: var(--accent); box-shadow: 2px 2px 0 color-mix(in srgb, var(--accent) 45%, transparent); }
+  .comp.llm b { color: var(--accent); }
+  .comp.llm:hover { box-shadow: 3px 3px 0 color-mix(in srgb, var(--accent) 55%, transparent); }
+  .comp.opt { border-style: dashed; }
+  .comp.gate { border-color: var(--gate); background: var(--gate-soft); box-shadow: 2px 2px 0 color-mix(in srgb, var(--gate) 45%, transparent); }
+  .comp.gate b { color: var(--gate); }
+  .comp.gate:hover { box-shadow: 3px 3px 0 color-mix(in srgb, var(--gate) 55%, transparent); }
+  .comp.store { border-style: double; border-width: 4px; background: var(--output-soft); border-color: var(--output); box-shadow: 2px 2px 0 color-mix(in srgb, var(--output) 45%, transparent); }
+  .comp.store b { color: var(--output); }
+  .comp.store:hover { box-shadow: 3px 3px 0 color-mix(in srgb, var(--output) 55%, transparent); }
+  .comp.out { border-color: var(--output); background: var(--output-soft); box-shadow: 2px 2px 0 color-mix(in srgb, var(--output) 45%, transparent); }
+  .comp.out b { color: var(--output); }
+  .branch { flex: none; display: flex; flex-direction: column; gap: 8px; justify-content: center; }
+  .arrow { flex: none; align-self: center; display: flex; flex-direction: column; align-items: center; color: var(--muted); min-width: 34px; }
+  .arrow small { font-size: .64rem; max-width: 62px; text-align: center; line-height: 1.2; margin-bottom: 1px; }
+  .arrow .g { display: inline-block; font-size: 1.1rem; animation: nudge 1.6s ease-in-out infinite; }
+  @keyframes nudge { 0%, 100% { transform: translateX(-4px); opacity: .55; } 50% { transform: translateX(4px); opacity: 1; } }
+  .flow > .arrow:nth-child(4)  .g { animation-delay: .22s; }
+  .flow > .arrow:nth-child(6)  .g { animation-delay: .44s; }
+  .flow > .arrow:nth-child(8)  .g { animation-delay: .66s; }
+  .flow > .arrow:nth-child(10) .g { animation-delay: .88s; }
+  .flow > .arrow:nth-child(12) .g { animation-delay: 1.1s; }
+  .xcut { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-top: 8px; }
+  .xcut .comp { width: auto; }
+
+  /* ---------- callout + variations ---------- */
+  .callout {
+    margin-top: 22px; padding: 14px 18px; border: 1.5px solid var(--line-mid);
+    background: var(--decision-soft); border-radius: 14px; font-size: .88rem;
+    box-shadow: var(--shadow); transform: rotate(-.5deg);
+  }
+  .callout.limit { background: var(--gate-soft); }
+  .varchips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .varchip { border: 1.5px dashed var(--line); border-radius: 999px; padding: 4px 12px; font-size: .77rem; color: var(--muted); background: var(--card); }
+  .vartitle { margin-top: 26px; font-size: .78rem; text-transform: uppercase; letter-spacing: .1em; font-weight: 800; }
+
+  /* ---------- design sections ---------- */
+  .sechead { margin-top: 40px; padding-top: 22px; border-top: 1.5px solid var(--line-soft); }
+  .sechead h2 {
+    display: inline-block; font-size: 1.12rem; letter-spacing: -0.01em; color: var(--ink);
+    border-bottom: 3px solid var(--teal); padding-bottom: 3px;
+  }
+  .sechead p { color: var(--muted); font-size: .86rem; margin-top: 8px; max-width: 72ch; }
+  .tablewrap { overflow-x: auto; margin-top: 12px; border: 1.5px solid var(--line-soft); border-radius: 14px; background: var(--card); }
+  table { border-collapse: collapse; width: 100%; font-size: .82rem; min-width: 620px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  th { color: var(--accent); font-size: .7rem; text-transform: uppercase; letter-spacing: .07em; font-weight: 700; white-space: nowrap; }
+  td b { font-weight: 700; }
+  .tag { display: inline-block; font-size: .68rem; padding: 1px 7px; border-radius: 999px; border: 1.5px solid var(--line-soft); color: var(--muted); white-space: nowrap; }
+  .tag.dev { border-color: var(--decision); color: var(--decision); background: var(--decision-soft); }
+  .tag.ok { border-color: var(--output); color: var(--output); background: var(--output-soft); }
+  .tag.no { border-color: var(--gate); color: var(--gate); background: var(--gate-soft); }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-top: 12px; }
+  .cards .comp { width: auto; }
+  ul.tight { margin: 10px 0 0 18px; font-size: .88rem; }
+  ul.tight li { margin-bottom: 5px; }
+  .budget { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 12px; }
+  .bcard { border: 1.5px solid var(--line-mid); border-radius: 12px; padding: 14px; background: var(--card); box-shadow: var(--shadow-sm); }
+  .bcard .n { font-size: 1.32rem; font-weight: 700; letter-spacing: -0.02em; color: var(--decision); }
+  .bcard .l { font-size: .73rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin-bottom: 4px; }
+  .bcard .w { font-size: .76rem; color: var(--muted); margin-top: 5px; line-height: 1.4; }
+  footer { margin-top: 44px; padding-top: 18px; border-top: 1.5px solid var(--line-soft); font-size: .78rem; color: var(--muted); }
+
+  @media (prefers-reduced-motion: reduce) {
+    h1.display .lt, .arrow .g, .comp { animation: none; }
+    .comp, .comp:hover { transition: none; transform: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="hero">
+    <span class="kicker">System Design Kitchen — Project Design</span>
+    <h1 class="display" aria-label="Travel Sketch Layout Composer">
+      <span class="lt" style="--i:0">Travel</span>&nbsp;<span class="lt" style="--i:2">Sketch</span>&nbsp;<span class="lt cA" style="--i:4">Layout</span>&nbsp;<span class="lt cA" style="--i:6">Composer</span>
+    </h1>
+    <p class="subtitle">A fast, well-matched layout starting point for a travel memory — so composition stops being the reason a journal spread never gets finished.</p>
+    <p class="meta">Archetype: <b>Pipeline RAG (adapted)</b> · 2026-08-12 · design complete, build not started · autonomy rung 1 (suggest)</p>
+    <div class="rungs">
+      <span class="rung">Just context</span>›<span class="rung current">Pipeline RAG</span>›<span class="rung">Agentic RAG</span>›<span class="rung">Single agent + tools</span>›<span class="rung">Multi-agent</span>
+    </div>
+  </div>
+
+  <div class="problem">
+    <b>How do we give travel journal keepers a fast, well-matched layout starting point for each memory so that they stop stalling on composition and finish spreads they're proud of?</b>
+  </div>
+
+  <div class="legend">
+    <span class="key"><span class="sw"></span> code decides</span>
+    <span class="key"><span class="sw llm"></span> model call</span>
+    <span class="key"><span class="sw opt"></span> deferred / not this design</span>
+    <span class="key"><span class="sw gate"></span> guardrail / hard gate</span>
+    <span class="key"><span class="sw" style="border-width:3.5px;border-style:double"></span> store</span>
+  </div>
+
+  <div class="sechead" style="margin-top:26px;padding-top:0;border-top:none">
+    <h2>The scope cut</h2>
+    <p>The source product brief describes a larger companion app — QR codes linking journal spreads to field recordings and video. This design narrows to the composition problem underneath the brief's stated solution, and leaves the rest deferred.</p>
+  </div>
+
+  <div class="cards">
+    <div class="comp out"><b>A — Composition stalling</b><span>Which of the journal's 11 layout families fits a memory, and how the photos/text map into it. <b>Built here.</b></span></div>
+    <div class="comp opt"><b>B — Sound + motion companion</b><span>Field recordings, video, QR-linked permanent memory pages. <b>Deferred — not this design.</b> Nothing here assumes B exists.</span></div>
+  </div>
+
+  <div class="sechead">
+    <h2>Memory in → suggestions out</h2>
+    <p>Synchronous — a human is actively waiting inside a creative session. One model call in the hot path, wrapped in code steps that do the actual enforcing.</p>
+  </div>
+
+  <div class="lane">
+    <h2>The generation flow</h2>
+    <p class="lane-note">Step 3 is the only model call. Its output schema is itself a guardrail: there is no field for identity attributes of people in photos, so the model has nowhere to put one.</p>
+    <div class="flow">
+      <div class="comp"><b>Memory in</b><span>photos + title/caption/date/location</span></div>
+      <div class="arrow"><small>raw input</small><span class="g">→</span></div>
+      <div class="comp"><b>Validate + prep</b><span>file type/size checks</span></div>
+      <div class="arrow"><small>clean input</small><span class="g">→</span></div>
+      <div class="comp"><b>Assemble prompt</b><span>full template registry + composition-only analysis instructions</span></div>
+      <div class="arrow"><small>context</small><span class="g">→</span></div>
+      <div class="comp llm"><b>Analyze + match</b><span>one multimodal call: reads photos+text, scores fit vs. every registry entry, returns ranked top-3 + reasoning</span></div>
+      <div class="arrow"><small>draft ranking</small><span class="g">→</span></div>
+      <div class="comp gate"><b>Validate template IDs</b><span>hard gate against the real registry — unmatched → regenerate once → degrade</span></div>
+      <div class="arrow"><small>verified top-3</small><span class="g">→</span></div>
+      <div class="comp"><b>Render loose preview</b><span>simple region boxes, not pixel-precise placement</span></div>
+      <div class="arrow"><span class="g">→</span></div>
+      <div class="comp out"><b>Top-3 + reasoning</b><span>presented to the user; nothing auto-applied</span></div>
+    </div>
+  </div>
+
+  <div class="lane">
+    <h2>Template registry — the "corpus"</h2>
+    <p class="lane-note">11 structured records today (family, slot map, best-for tags), authored directly — no OCR/parse pipeline needed at this scale.</p>
+    <div class="flow">
+      <div class="comp store"><b>Registry</b><span>11 templates, version-controlled JSON/YAML · Editorial + Cinematic families</span></div>
+      <div class="arrow"><small>included whole</small><span class="g">→</span></div>
+      <div class="comp"><b>Context inclusion</b><span>indexing-retrieval opt 1 — trivially fits today</span></div>
+    </div>
+    <p class="lane-note" style="margin-top:10px"><b>Escalation trigger, written now:</b> move to metadata filtering or vector search once the registry grows past comfortable context size or gains per-user custom families. Not built until an eval shows opt 1 degrading.</p>
+  </div>
+
+  <div class="callout">
+    <b>The adapted mapping.</b> Pipeline RAG's shape (code-driven, single-pass, one model call in the hot path) fits exactly — but the "corpus" is a small structured option-set, not documents, and the "answer" is a structured classification-plus-composition, not prose with citations. Stated reasoning per candidate stands in for a citation. See the design doc §3 and §12 for the full mapping and a note for the kitchen.
+  </div>
+
+  <div class="sechead">
+    <h2>Who this is for — and who it acts on</h2>
+    <p>Adoption bends the architecture, so this comes before the technical decisions, not after them.</p>
+  </div>
+
+  <div class="cards">
+    <div class="comp"><b>The traveler</b><span>Enjoys travel drawing/painting but struggles with satisfaction in how journals turn out. A <b>wide skill range</b> — confident illustrators through people who rarely draw.</span></div>
+    <div class="comp gate"><b>People in the photos — acted <i>on</i>, not <i>for</i></b><span>Travel companions, strangers in a piazza. Read by a vision model, never asked, never see the output. No decision is routed about them, but a system that infers who they are is still a real harm.</span></div>
+    <div class="comp"><b>Only one person interviewed</b><span>The requester — who is themselves a member of the target population, but a single data point. The "rarely draws" end of the named skill range was not interviewed.</span></div>
+  </div>
+
+  <div class="callout limit">
+    <b>Named limits, not silent defaults:</b> language/script variety in titles &amp; captions, and color-vision/low-vision access needs, were not confirmed in or out of scope. Written down per PRINCIPLES.md rather than defaulted.
+  </div>
+
+  <div class="sechead">
+    <h2>The autonomy ceiling</h2>
+    <p>This system's ceiling is rung 1 by design, not by a rung not yet reached — there is nothing to act on, and a layout choice is an aesthetic judgment about the user's own creative work.</p>
+  </div>
+
+  <div class="tablewrap">
+    <table>
+      <tr><th>Rung</th><th>What it does</th><th>Earned by</th></tr>
+      <tr><td><b>1 — Suggest</b> <span class="tag ok">start here</span></td><td>Top-3 ranked layouts + reasoning + a loose content→region reference. The user draws everything.</td><td>—</td></tr>
+      <tr><td>2 — Draft</td><td>A precise, ready-to-place mockup instead of a loose reference.</td><td>Not sought now — the intake chose loose reference over precise spec. A future design decision, not an automatic climb.</td></tr>
+      <tr><td>3 / 4 — Approval / Autonomous</td><td><span class="tag no">not applicable</span></td><td>Nothing external to act on. The physical page is drawn by hand regardless of the app.</td></tr>
+    </table>
+  </div>
+
+  <div class="sechead">
+    <h2>Block decisions</h2>
+    <p>Every row is a conscious choice against the archetype's default. A copied default that was never questioned is a bug in the process.</p>
+  </div>
+
+  <div class="tablewrap">
+    <table>
+      <tr><th>Block</th><th>Choice</th><th>Rationale</th><th>vs. default</th></tr>
+      <tr><td>ingestion-pipeline</td><td>11 templates authored directly as structured records — no OCR/parse pipeline</td><td>"Needs to grow/customize" — named as future state, not current</td><td><span class="tag dev">deviation</span></td></tr>
+      <tr><td>chunking-strategy</td><td>N/A</td><td>Each template is already an atomic structured record</td><td>—</td></tr>
+      <tr><td>indexing-retrieval</td><td>Opt 1 (context inclusion), with a written escalation trigger to opt 2/3</td><td>11 templates trivially fit; growth is stated but not yet earned past opt 1</td><td><span class="tag dev">deviation</span></td></tr>
+      <tr><td>query-processing</td><td>N/A</td><td>Input is multimodal memory content, not a typed query</td><td>—</td></tr>
+      <tr><td>generation-grounding</td><td>Adapted citations-equivalent: stated per-candidate reasoning; schema-enforced grounding; deliberate calm/editorial persona</td><td>Vision model reads photos; top-3 (not top-1) is a soft, structural disconfirmation</td><td><span class="tag ok">on default (adapted)</span></td></tr>
+      <tr><td>agent-orchestration</td><td>Opt 2 (workflow) — one model call in the hot path</td><td>Fixed by the archetype; enumerable flow</td><td><span class="tag ok">fixed</span></td></tr>
+      <tr><td>experience-adoption</td><td>Rung 1, deliberate ceiling</td><td>Loose reference, low blast radius, nothing to act on</td><td><span class="tag ok">on default</span></td></tr>
+      <tr><td>delivery-surface</td><td>Opt 3 (dedicated app)</td><td>Matches the product; near-real-time, streaming/progressive disclosure</td><td><span class="tag ok">on default</span></td></tr>
+      <tr><td>cost-latency-models</td><td>Opt 1 (one frontier model), no tiering</td><td>"Quality over speed/cost" explicitly chosen; no ceiling pinned</td><td><span class="tag ok">on default</span></td></tr>
+      <tr><td>memory-state</td><td>Opt 1 (stateless) for the matching step</td><td>"Stateless per memory (MVP)" explicitly chosen</td><td><span class="tag ok">on default</span></td></tr>
+      <tr><td>tool-design</td><td>N/A</td><td>No tools in this shape</td><td>—</td></tr>
+      <tr><td>guardrails-safety</td><td>Layer 1: template-ID validation + no-identity-field schema. Layer 2: no raw image bytes logged</td><td>Photos are personal data regardless of account scope</td><td><span class="tag ok">on default</span></td></tr>
+      <tr><td>evals</td><td>Opt 2 (code graders) + Opt 3 (calibrated judge)</td><td>Schema/ID correctness is mechanical; fit quality is a judgment call</td><td><span class="tag ok">on default</span></td></tr>
+      <tr><td>observability</td><td>Opt 1 (structured logs) — outputs only, never raw images</td><td>"Why did it suggest this?" answerable from the log alone</td><td><span class="tag ok">on default</span></td></tr>
+    </table>
+  </div>
+
+  <div class="callout">
+    <b>Out of scope by intake decision:</b> multi-user account isolation and private photo storage. This design covers the generation flow only; accounts/storage are assumed to exist elsewhere.
+  </div>
+
+  <div class="sechead">
+    <h2>Never-events → enforcement</h2>
+    <p>The model is never the last line of defense. Where a hard code gate isn't fully achievable, that's stated honestly rather than overclaimed.</p>
+  </div>
+
+  <div class="tablewrap">
+    <table>
+      <tr><th>Never-event</th><th>Enforcement</th></tr>
+      <tr><td>A suggested layout isn't in the current registry</td><td><b>Layer 1 (code).</b> <code>template_id</code> validated against the registry; unmatched → reject → regenerate once → degrade to "no strong match"</td></tr>
+      <tr><td>Reasoning asserts photo content that isn't actually present</td><td><b>Layer 1 (schema) + eval.</b> Scoped to composition-relevant, verifiable features — honestly the <i>weaker</i> row, backstopped by qualitative review, not a hard gate like a quote match</td></tr>
+      <tr><td>An identity attribute (gender, ethnicity, age) is asserted about a person in a photo</td><td><b>Layer 1 (schema).</b> The output schema has no identity field — nowhere to put one, not merely an instruction not to</td></tr>
+      <tr><td>Raw photo bytes persist in logs beyond the analysis call</td><td><b>Layer 1 (code).</b> Observability logs structured outputs only</td></tr>
+      <tr><td>Cross-user photo access</td><td><span class="tag no">out of scope by intake decision</span> — flagged as inherited risk the moment this is embedded in a multi-user product</td></tr>
+    </table>
+  </div>
+
+  <div class="sechead">
+    <h2>Eval plan</h2>
+    <p>Component-level (schema validity, template-ID correctness) measured separately from end-to-end (does the <i>right</i> layout get suggested).</p>
+  </div>
+
+  <div class="tablewrap">
+    <table>
+      <tr><th>Slice</th><th>What it catches</th><th>v1</th></tr>
+      <tr><td><b>Confident illustrator vs. rarely-draws beginner</b></td><td>Whether reasoning works for both ends of the named skill range, or quietly assumes design vocabulary only one end has</td><td><span class="tag ok">built</span></td></tr>
+      <tr><td>Language/script variety</td><td>Whether mood/tone reading degrades on non-English input</td><td><span class="tag no">named, not built</span></td></tr>
+      <tr><td>Color-vision / low-vision</td><td>Whether the rendered preview communicates region types without color alone</td><td><span class="tag no">named, not built</span></td></tr>
+    </table>
+  </div>
+
+  <div class="callout">
+    <b>Reasoning specificity, not just fit accuracy.</b> Every <code>fit_reasoning</code> is scored on whether it names a specific, checkable cue vs. generic filler ("this fits well"). A rising generic rate is the decay signal — the same test [generation-grounding] uses for disconfirmation, adapted here to a recommendation instead of a refusal.
+  </div>
+
+  <div class="sechead">
+    <h2>Cost &amp; latency budgets</h2>
+    <p>Both open questions, named rather than silently assumed — "quality over speed/cost" is a preference, not a number.</p>
+  </div>
+
+  <div class="budget">
+    <div class="bcard"><div class="l">Latency per suggestion</div><div class="n">Open</div><div class="w">No ceiling pinned. Default: progressive disclosure ("reading your photos…" → "matching layouts…") to shape perceived latency regardless.</div></div>
+    <div class="bcard"><div class="l">Cost per suggestion</div><div class="n">Open</div><div class="w">No ceiling pinned. Tracked from day one in observability so the invoice isn't the first signal.</div></div>
+    <div class="bcard"><div class="l">Model tier</div><div class="n">Frontier only</div><div class="w">"Quality over speed/cost" argues against a cheap-tier-first approach. No tiering until evals justify it.</div></div>
+  </div>
+
+  <div class="sechead">
+    <h2>Scaffolding — what gets deleted as models improve</h2>
+    <p><i>If the model were twice as capable, would this component still exist?</i></p>
+  </div>
+
+  <div class="tablewrap">
+    <table>
+      <tr><th>Component</th><th>Verdict</th></tr>
+      <tr><td>Full-registry context inclusion</td><td><span class="tag dev">simplicity choice</span> named escalation trigger, not model-weakness scaffolding — kept distinct on purpose</td></tr>
+      <tr><td>Regenerate-once-then-degrade retry on invalid ID</td><td><span class="tag dev">scaffolding</span> compensates for imperfect instruction-following</td></tr>
+      <tr><td>No-identity-field schema</td><td><span class="tag ok">structural</span> a guardrail, not a capability workaround — stays regardless of model quality</td></tr>
+      <tr><td>Template-ID validation in code</td><td><span class="tag ok">structural</span> verifying model output against a real registry never goes away</td></tr>
+      <tr><td>Loose, not pixel-precise, rendering</td><td><span class="tag ok">structural — a scope choice</span> the intake explicitly chose this; a stronger model wouldn't change the decision</td></tr>
+    </table>
+  </div>
+
+  <div class="sechead">
+    <h2>Known limits &amp; open questions</h2>
+    <p>Stated rather than left silent. Where the default is unavoidable for now, it is written down.</p>
+  </div>
+
+  <div class="callout limit">
+    <b>The top of the success chain is unvalidated.</b> "People finish more spreads they're proud of" needs real users over real trips — no in-app signal reaches the physical page. Everything measured here is one link down: fit-quality acceptance, reasoning specificity, and skill-range parity. Stated instead of substituting a fabricated completion number.
+  </div>
+
+  <ul class="tight">
+    <li><b>No one from the "rarely draws" end of the skill range has been interviewed.</b> The system is designed to serve them but unvalidated against them — first thing to fix before broader launch.</li>
+    <li><b>Cost/latency ceilings are unpinned.</b> "Quality over speed/cost" is a preference, not a number.</li>
+    <li><b>Who authors new templates as the registry grows</b> — product-team curation or eventual user-submitted templates? Affects when ingestion/indexing escalate past MVP defaults.</li>
+    <li><b>Language variety and access needs</b> — not confirmed in or out of scope.</li>
+    <li><b>Whether to ever climb to rung 2</b> (a precise mockup instead of a loose reference) — explicitly deferred, not an automatic consequence of anything built here.</li>
+  </ul>
+
+  <p class="vartitle">Escalation conditions — written now, so they're actually usable later</p>
+  <div class="varchips">
+    <span class="varchip">→ indexing-retrieval opt 2/3 when the registry outgrows context or gains custom families</span>
+    <span class="varchip">→ rung 2 only as a deliberate future decision, not automatic</span>
+    <span class="varchip">→ model tiering only if per-step evals justify it</span>
+    <span class="varchip">→ Agentic RAG: no evidence anticipated; not built</span>
+  </div>
+
+  <footer>
+    Written against the System Design Kitchen's <b>PRINCIPLES.md</b> — problem framing before architecture, simplest rung that solves the root problem, the user is not a default.
+    Full design document: <b>travel-sketch-layout-composer-design.md</b>
+  </footer>
+</main>
+</body>
+</html>
