@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
+<title>{{title}}</title>
+<style>
+{{tokens}}
+:root { color-scheme: light dark; font: 16px/1.55 "Helvetica Neue", Helvetica, Arial, sans-serif }
+* { box-sizing: border-box }
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--bg);
+  background-image: linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size: 28px 28px;
+}
+main { width: min(1120px, 94%); margin: 2.5rem auto 5rem }
+.hero { padding: clamp(1.3rem,4vw,3rem); color: var(--ink); border-radius: 20px }
+.hero small, th, figcaption {
+  font-size: .8rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em;
+}
+.hero small { display: inline-block; padding: .25em .9em; border: 1px solid var(--line-mid); border-radius: 999px }
+h1,h2,h3 { line-height: 1.15; overflow-wrap: anywhere }
+h1 { font-size: clamp(2rem,6vw,4.5rem); font-weight: 800; letter-spacing: -.04em; text-transform: uppercase; margin: .45em 0 .25em; line-height: 1 }
+h1 span { color: var(--decision) }
+.hero p { max-width: 64ch; font-size: 1.12rem; margin: .6em 0 0 }
+a { color: var(--accent); text-underline-offset: .17em }
+nav { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; margin: 1.2rem 0; padding-bottom: 1rem; border-bottom: 1px solid var(--line-soft) }
+nav a { font-size: .9rem; color: var(--ink); text-decoration-color: var(--teal); font-weight: 600 }
+h2 { margin: 2.4rem 0 .7rem; width: fit-content; border-bottom: 3px solid var(--teal); padding-bottom: .24em; font-size: clamp(1.4rem,3vw,1.85rem); scroll-margin-top: 1rem }
+h3 { margin-top: 1.5rem; font-size: 1.14rem }
+p,li { max-width: 78ch; overflow-wrap: anywhere }
+li { margin-bottom: .5rem }
+blockquote { margin: 1.3rem 0; padding: .9rem 1.2rem; background: color-mix(in srgb,var(--decision-soft),var(--card)); border: 1px solid var(--decision); border-radius: 14px; box-shadow: var(--shadow-sm) }
+blockquote p { margin: 0; max-width: none }
+.table-wrap,pre,figure { overflow: auto }
+.table-wrap,figure { margin: 1.3rem 0; border: 1px solid var(--line-soft); border-radius: 16px; background: var(--card2) }
+table { width: 100%; border-collapse: collapse; font-size: .94rem; line-height: 1.45 }
+th,td { text-align: left; padding: .85rem 1rem; vertical-align: top; border-bottom: 1px solid var(--line-soft) }
+th { background: #1d2766; color: #fff }
+td { min-width: 9rem; overflow-wrap: anywhere }
+td:first-child { font-weight: 700 }
+tbody tr:nth-child(odd) { background: var(--card) }
+tbody tr:last-child td { border-bottom: 0 }
+figure { padding: 1.2rem; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 1.5rem; align-items: center }
+figure:not(:has(.walkthrough ol)) { grid-template-columns:1fr; gap:.45rem }
+figcaption { width: fit-content; border-bottom: 3px solid var(--teal); padding-bottom: .2rem; margin-bottom: 1rem }
+.walkthrough ol { padding-left: 1.35rem }
+.walkthrough li { padding-left: .4rem; margin-bottom: .9rem }
+.walkthrough li::marker { color: var(--decision); font-weight: bold }
+.legend { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin: 1rem 0; font-size: .86rem }
+.legend span { display: inline-flex; align-items: center; gap: .35rem }
+.legend span::before { content: ""; width: .8rem; height: .8rem; background: var(--tone,var(--card)); border: 1px solid var(--edge,var(--line-mid)); border-radius: .2rem }
+.store { --tone:var(--output-soft); --edge:var(--output) }
+.gate { --tone:var(--gate-soft); --edge:var(--gate) }
+.model { --tone:var(--accent-soft); --edge:var(--accent) }
+.decision { --tone:var(--decision-soft); --edge:var(--decision) }
+figure svg { display:block; max-width:none!important; margin:auto; flex:none }
+figure svg .node :is(rect,polygon,path) { fill:color-mix(in srgb,var(--tone,transparent),var(--card))!important; stroke:var(--edge,var(--line-mid))!important; stroke-width:1.6px!important }
+figure svg text,figure svg tspan { fill:var(--ink)!important }
+figure svg .node .label .nodeLabel,figure svg .node .label .nodeLabel p { color: var(--ink)!important }
+figure svg .flowchart-link { stroke:var(--muted)!important }
+figure svg marker path { fill:var(--muted)!important; stroke:var(--muted)!important }
+figure svg .edgeLabel rect.background { fill:var(--card2)!important; opacity:1!important; fill-opacity:1!important }
+pre { padding: .75rem }
+details pre { white-space: pre-wrap; overflow-wrap: anywhere }
+details { background:var(--card); padding:.6rem; border-bottom:1px solid var(--line-soft) }
+summary { cursor:pointer }
+@media(max-width: 780px) {
+  figure { grid-template-columns: 1fr; padding: .65rem; gap: .6rem }
+  main { margin-top: 1rem; width: 92% }
+  nav { gap:.5rem 1rem }
+  td,th { padding:.5rem; min-width:0; overflow-wrap:anywhere }
+  table { font-size:.88rem }
+}
+@media print {
+  figure,tr,blockquote { break-inside:avoid }
+  nav { display:none }
+}
+</style>
+</head>
+<body><main>{{content}}</main></body>
+</html>

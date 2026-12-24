@@ -1,6 +1,6 @@
 # System Design Kitchen
 
-A template library for designing RAG systems and AI agents. Instead of writing every system design from scratch, you assemble one: an **archetype** gives the overall shape, **blocks** carry the per-component decisions, and the **intake** makes sure you're solving the right problem before any of that starts.
+A template library for designing applications, fixed workflows, RAG systems and AI agents. Instead of writing every system design from scratch, you assemble one: an **archetype** gives the overall shape, **blocks** carry the per-component decisions, and the **intake** makes sure you're solving the right problem before any of that starts.
 
 Everything here is written against [PRINCIPLES.md](PRINCIPLES.md). If you read one file, read that one. If you'd rather see the whole system visually first, open [diagrams/how-the-kitchen-works.html](diagrams/how-the-kitchen-works.html) in a browser — it walks the entire workflow with every decision point marked.
 
@@ -25,7 +25,23 @@ Everything here is written against [PRINCIPLES.md](PRINCIPLES.md). If you read o
 
 A full session takes roughly 20–30 minutes, most of it the intake conversation.
 
-Designs are drafted here so they sit next to the blocks and archetypes they cite. When a design is settled and the build starts, copy the two files into the new project's own repo — the kitchen keeps the original.
+## Writing a design
+
+Use the [shared template](designs/_TEMPLATE.md) to lead with the user’s task, a success measure and the first build. Follow it with the decisions and tests a builder needs. The [booking example](designs/Appointment%20Booking/appointment-booking-design.html) shows a normal request and two people competing for one slot.
+
+The exporter uses [the kitchen palette](design-tokens.css) and the first paragraph below the title for the header. Place a numbered walkthrough directly below each Mermaid block. Mark flowchart nodes with `class` declarations using `gate` for enforced rules, `store` for saved data, `model` for model calls and `decision` for choices. Each diagram gets a legend for the roles it uses.
+
+## Export a design
+
+Write the design in Markdown with a fenced Mermaid diagram. With Node 22 and local Chrome or Chromium installed, run `npm ci` once. From the kitchen root:
+
+```sh
+npm run export -- "designs/Appointment Booking/appointment-booking-design.md" ./handoff
+```
+
+Open the HTML from the handoff folder offline. The exporter validates Mermaid and local Markdown file references, embeds the diagrams as SVG, and writes a portable Markdown copy. Omitting the output directory regenerates the HTML beside the original Markdown. Choose a dedicated output folder: regeneration replaces files with matching names. Set `CHROME_PATH` if your browser is installed in a custom location.
+
+For committed, unchanged references, the exporter uses revision-pinned links when a GitHub origin or `KITCHEN_REPO_URL` is configured. Otherwise it embeds referenced Markdown files as readable source snapshots in the HTML. Move both exported files into the application repo at handoff. That repo owns future edits; the kitchen keeps the original example.
 
 ## Manual walkthrough — no Claude required
 
@@ -33,8 +49,8 @@ The library works as plain reference docs too:
 
 1. **Frame the problem** — work through [intake/design-questionnaire.md](intake/design-questionnaire.md), in order. Stage 1 (problem framing) is locked first for a reason: a brief that names a solution ("we need a RAG chatbot") is a symptom until proven otherwise. No architecture until the problem statement and success criteria exist.
 2. **Pick the archetype** — the routing table at the bottom of the intake maps your answers to one of [archetypes/](archetypes/). Start at the simplest rung; every archetype names the simpler thing to try first, and what evidence earns the climb.
-3. **Work the blocks** — the archetype's block manifest lists which decisions you owe and its default option for each. Follow the links into [blocks/](blocks/) wherever your project diverges from the defaults; each block gives you the decision criteria, options simplest-first, and failure modes.
-4. **Write the design doc** — the archetype's design-doc checklist is the table of contents. Copy the archetype's diagram from [diagrams/](diagrams/) and customize the components to your choices.
+3. **Work the blocks** — for conventional apps and fixed workflows, work the route’s decision table. For AI archetypes, the block manifest lists which decisions you owe and its default option for each. Follow the links into [blocks/](blocks/) wherever your project diverges from the defaults; each block gives you the decision criteria, options simplest-first, and failure modes.
+4. **Write the design doc** — start from the [shared template](designs/_TEMPLATE.md). Draw the main task and name the first build. Use the route’s decision table or checklist to fill in relevant implementation detail. The [appointment-booking example](designs/Appointment%20Booking/appointment-booking-design.md) shows the conventional application route.
 
 ## Layout
 
@@ -44,7 +60,7 @@ The library works as plain reference docs too:
 | [diagrams/how-the-kitchen-works.html](diagrams/how-the-kitchen-works.html) | Visual walkthrough of the whole workflow — the best first read |
 | [blocks/](blocks/) | One file per architectural decision area — decision criteria, options simplest-first, failure modes, interfaces. All follow [blocks/_TEMPLATE.md](blocks/_TEMPLATE.md) |
 | [archetypes/](archetypes/) | Whole-system assemblies: fit description, block manifest with defaults, data flow, variations, design-doc checklist. All follow [archetypes/_TEMPLATE.md](archetypes/_TEMPLATE.md) |
-| [diagrams/](diagrams/) | One self-contained HTML architecture diagram per archetype — open directly in a browser |
+| [diagrams/](diagrams/) | Self-contained HTML architecture diagrams for the AI archetypes — open directly in a browser |
 | [intake/](intake/) | The design questionnaire: problem framing → people & adoption → technical requirements |
 | [designs/](designs/) | Generated project designs — one folder per project, holding its `.md` and `.html`. Drafted here, then copied into the project's own repo when the build starts |
 | `.claude/skills/new-design/` | The `/new-design` generator skill |

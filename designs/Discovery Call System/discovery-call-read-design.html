@@ -270,12 +270,13 @@
       <span class="lt" style="--i:0">Discovery</span>&nbsp;<span class="lt" style="--i:2">Call</span>&nbsp;<span class="lt cA" style="--i:4">Read</span>
     </h1>
     <p class="subtitle">Turning the signals already present in a coaching discovery call into a read the coach can act on — before the follow-up window closes.</p>
-    <p class="meta">Archetype: <b>Pipeline RAG</b> · 2026-07-28 · design complete, build not started · autonomy rung 1 (suggest)</p>
+    <p class="meta">Feature routes: <b>Fixed workflow for temperature scoring · Pipeline RAG for historical analogues</b> · 2026-07-28 · design complete, build not started · autonomy rung 1 (suggest)</p>
     <div class="rungs">
       <span class="rung">Just context</span>›<span class="rung current">Pipeline RAG</span>›<span class="rung">Agentic RAG</span>›<span class="rung">Single agent + tools</span>›<span class="rung">Multi-agent</span>
     </div>
   </div>
 
+  <section><h2>From a transcript to a follow-up decision</h2><p>A coach needs to understand how a call went and choose a follow-up. A fixed workflow reads the current transcript and assigns a temperature from its evidence. A separate retrieval step finds comparable past outcomes from the same coach to inform the suggested next move. The coach decides what to send.</p><p><b>First build and success check.</b> Start with one transcript and a temperature supported by verifiable quotes. Check accuracy and calibration against labeled calls. Cross-call trend analysis is a later feature.</p><p><b>Failure and recovery.</b> If a quoted span is missing, regenerate once. If it still fails verification, tell the coach the evidence is insufficient and request review.</p></section>
   <div class="problem">
     <b>How do we make the signals already present in a discovery call actionable within the follow-up window, so that warm prospects stop drifting into “I need to think about it”?</b>
   </div>

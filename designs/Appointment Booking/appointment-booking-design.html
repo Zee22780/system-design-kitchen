@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
+<title>Appointment booking</title>
+<style>
+/* ============================================================
+   System Design Kitchen — design tokens · v1 · 2026-07-28
+   ============================================================
+   The single edit-point for the kitchen's visual language.
+
+   IMPORTANT: diagrams and design docs are fully self-contained
+   (no external requests), so they never <link> this file. These
+   values are COPIED into each file's :root. When a token changes
+   here, re-propagate to:
+     - diagrams/*.html  (canonical exemplar: diagrams/pipeline-rag.html)
+     - designs/<project>/*-design.html
+   If a file ever disagrees with this sheet, pipeline-rag.html wins
+   until this sheet is updated to match.
+
+   Semantic contract (the legend depends on these meanings):
+     --accent    cobalt   = model call / model decision
+     --gate      red      = guardrail / hard gate
+     --output    green    = output / store
+     --decision  fuchsia  = decision · star accent (current rung,
+                            callouts, escalation/feedback loop)
+     --teal               = display-only structure (title accent
+                            letters, section underlines) — carries
+                            NO semantic meaning in the legend
+     dashed border        = optional / designed-not-built
+     double border        = store
+   ============================================================ */
+
+:root {
+  /* ---- neutrals ---- */
+  --bg: #ffffff;                       /* page ground (under the grid) */
+  --card: #ffffff;                     /* card fill */
+  --card2: #f7f5fa;                    /* lane panel fill (lilac) */
+  --ink: #1a141c;                      /* text */
+  --muted: #6e6678;                    /* secondary text */
+  --line: #1a141c;                     /* full-strength stroke (pills, chips) */
+  --line-soft: rgba(26, 20, 28, .16);  /* lane hairline borders */
+  --line-mid: rgba(26, 20, 28, .38);   /* card borders, callout border */
+
+  /* ---- semantic palette ---- */
+  --accent: #2451d6;   --accent-soft: #2451d62e;    /* model call — cobalt */
+  --decision: #c91fa4; --decision-soft: #e02cb82b;  /* decision — fuchsia */
+  --gate: #e0302c;     --gate-soft: #e0302c29;      /* guardrail — red */
+  --output: #2e7d3d;   --output-soft: #3e8e4b2b;    /* output/store — leaf */
+  --teal: #0e9384;                                  /* display-only accent */
+  --loop: #c91fa4;                                  /* feedback loop = decision */
+
+  /* ---- texture & depth ---- */
+  --grid: rgba(26, 20, 28, .05);          /* blueprint grid line (28px cell) */
+  --sshadow: rgba(26, 20, 28, .22);       /* lane scroll-edge shadow */
+  --shadow: 3px 3px 0 rgba(26, 20, 28, .3);     /* offset shadow — hover/callout */
+  --shadow-sm: 2px 2px 0 rgba(26, 20, 28, .3);  /* offset shadow — resting */
+  /* colored card shadows are derived, not stored:
+     2px 2px 0 color-mix(in srgb, var(--<semantic>) 45%, transparent)
+     (55% on hover, offset 3px 3px) */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141017; --card: #141017; --card2: #1f1a24;
+    --ink: #f2edf5; --muted: #a79db2; --line: #f2edf5;
+    --line-soft: rgba(242, 237, 245, .2);
+    --line-mid: rgba(242, 237, 245, .4);
+
+    --accent: #86a3ff;   --accent-soft: #86a3ff2e;
+    --decision: #ff6ad5; --decision-soft: #ff6ad52b;
+    --gate: #ff7a66;     --gate-soft: #ff7a662b;
+    --output: #7bd389;   --output-soft: #7bd3892b;
+    --teal: #45d6c5;
+    --loop: #ff6ad5;
+
+    --grid: rgba(242, 237, 245, .05);
+    --sshadow: rgba(0, 0, 0, .55);
+    --shadow: 3px 3px 0 rgba(0, 0, 0, .4);
+    --shadow-sm: 2px 2px 0 rgba(0, 0, 0, .4);
+  }
+}
+
+/* ---- hero scope ----
+   The indigo hero block re-scopes the tokens so children adapt
+   without new classes. Chosen over near-black and rich violet. */
+.hero {
+  --ink: #f3f2fa; --muted: #a9b4dd; --line: #f3f2fa;
+  --card: #16204f; --card2: #16204f;
+  --accent: #86a3ff; --decision: #ff6ad5; --gate: #ff7a66; --teal: #45d6c5;
+  --line-mid: rgba(243, 242, 250, .4);
+  --shadow-sm: 2px 2px 0 rgba(0, 0, 0, .5);
+  background: #1d2766;   /* dark mode: #1b2455 */
+}
+
+/* ============================================================
+   Non-color tokens (by convention, not custom properties)
+   ------------------------------------------------------------
+   Type      font: 16px/1.55 "Helvetica Neue", Helvetica, Arial,
+                   -apple-system, sans-serif  (system-only; no webfonts)
+             display title: clamp(2.4–2.6rem … 4.2–4.6rem), uppercase,
+                   800 weight, -.03em tracking, .98 line-height
+             lane header: .84rem uppercase 800, 3px teal underline
+             card title: .88rem · card body: .74rem · notes: .82rem
+   Radii     cards 12px · lanes 16px · callout 14px · hero 20px · pills 999px
+   Grid      28px cell, 1px line (body background, both axes)
+   Layout    main max-width 1300px (880px for text-heavy pages) ·
+             card width 123px · flow gap 6px · arrow min-width 34px
+   Motion    (all CSS-only; disabled under prefers-reduced-motion)
+             title letters: .55s staggered 60ms, red→fuchsia flash
+             card entrance: .45s rise, 80ms stagger
+             arrows: 1.6s nudge loop, .22s ripple stagger along the flow
+   ============================================================ */
+
+:root { color-scheme: light dark; font: 16px/1.55 "Helvetica Neue", Helvetica, Arial, sans-serif }
+* { box-sizing: border-box }
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--bg);
+  background-image: linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size: 28px 28px;
+}
+main { width: min(1120px, 94%); margin: 2.5rem auto 5rem }
+.hero { padding: clamp(1.3rem,4vw,3rem); color: var(--ink); border-radius: 20px }
+.hero small, th, figcaption {
+  font-size: .8rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em;
+}
+.hero small { display: inline-block; padding: .25em .9em; border: 1px solid var(--line-mid); border-radius: 999px }
+h1,h2,h3 { line-height: 1.15; overflow-wrap: anywhere }
+h1 { font-size: clamp(2rem,6vw,4.5rem); font-weight: 800; letter-spacing: -.04em; text-transform: uppercase; margin: .45em 0 .25em; line-height: 1 }
+h1 span { color: var(--decision) }
+.hero p { max-width: 64ch; font-size: 1.12rem; margin: .6em 0 0 }
+a { color: var(--accent); text-underline-offset: .17em }
+nav { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; margin: 1.2rem 0; padding-bottom: 1rem; border-bottom: 1px solid var(--line-soft) }
+nav a { font-size: .9rem; color: var(--ink); text-decoration-color: var(--teal); font-weight: 600 }
+h2 { margin: 2.4rem 0 .7rem; width: fit-content; border-bottom: 3px solid var(--teal); padding-bottom: .24em; font-size: clamp(1.4rem,3vw,1.85rem); scroll-margin-top: 1rem }
+h3 { margin-top: 1.5rem; font-size: 1.14rem }
+p,li { max-width: 78ch; overflow-wrap: anywhere }
+li { margin-bottom: .5rem }
+blockquote { margin: 1.3rem 0; padding: .9rem 1.2rem; background: color-mix(in srgb,var(--decision-soft),var(--card)); border: 1px solid var(--decision); border-radius: 14px; box-shadow: var(--shadow-sm) }
+blockquote p { margin: 0; max-width: none }
+.table-wrap,pre,figure { overflow: auto }
+.table-wrap,figure { margin: 1.3rem 0; border: 1px solid var(--line-soft); border-radius: 16px; background: var(--card2) }
+table { width: 100%; border-collapse: collapse; font-size: .94rem; line-height: 1.45 }
+th,td { text-align: left; padding: .85rem 1rem; vertical-align: top; border-bottom: 1px solid var(--line-soft) }
+th { background: #1d2766; color: #fff }
+td { min-width: 9rem; overflow-wrap: anywhere }
+td:first-child { font-weight: 700 }
+tbody tr:nth-child(odd) { background: var(--card) }
+tbody tr:last-child td { border-bottom: 0 }
+figure { padding: 1.2rem; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 1.5rem; align-items: center }
+figure:not(:has(.walkthrough ol)) { grid-template-columns:1fr; gap:.45rem }
+figcaption { width: fit-content; border-bottom: 3px solid var(--teal); padding-bottom: .2rem; margin-bottom: 1rem }
+.walkthrough ol { padding-left: 1.35rem }
+.walkthrough li { padding-left: .4rem; margin-bottom: .9rem }
+.walkthrough li::marker { color: var(--decision); font-weight: bold }
+.legend { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin: 1rem 0; font-size: .86rem }
+.legend span { display: inline-flex; align-items: center; gap: .35rem }
+.legend span::before { content: ""; width: .8rem; height: .8rem; background: var(--tone,var(--card)); border: 1px solid var(--edge,var(--line-mid)); border-radius: .2rem }
+.store { --tone:var(--output-soft); --edge:var(--output) }
+.gate { --tone:var(--gate-soft); --edge:var(--gate) }
+.model { --tone:var(--accent-soft); --edge:var(--accent) }
+.decision { --tone:var(--decision-soft); --edge:var(--decision) }
+figure svg { display:block; max-width:none!important; margin:auto; flex:none }
+figure svg .node :is(rect,polygon,path) { fill:color-mix(in srgb,var(--tone,transparent),var(--card))!important; stroke:var(--edge,var(--line-mid))!important; stroke-width:1.6px!important }
+figure svg text,figure svg tspan { fill:var(--ink)!important }
+figure svg .node .label .nodeLabel,figure svg .node .label .nodeLabel p { color: var(--ink)!important }
+figure svg .flowchart-link { stroke:var(--muted)!important }
+figure svg marker path { fill:var(--muted)!important; stroke:var(--muted)!important }
+figure svg .edgeLabel rect.background { fill:var(--card2)!important; opacity:1!important; fill-opacity:1!important }
+pre { padding: .75rem }
+details pre { white-space: pre-wrap; overflow-wrap: anywhere }
+details { background:var(--card); padding:.6rem; border-bottom:1px solid var(--line-soft) }
+summary { cursor:pointer }
+@media(max-width: 780px) {
+  figure { grid-template-columns: 1fr; padding: .65rem; gap: .6rem }
+  main { margin-top: 1rem; width: 92% }
+  nav { gap:.5rem 1rem }
+  td,th { padding:.5rem; min-width:0; overflow-wrap:anywhere }
+  table { font-size:.88rem }
+}
+@media print {
+  figure,tr,blockquote { break-inside:avoid }
+  nav { display:none }
+}
+</style>
+</head>
+<body><main><header class="hero"><small>System Design Kitchen · Project design</small><h1>Appointment <span>booking</span></h1><p>A signed-in client picks an open time and gets a reliable answer, even if someone else picks the same slot a moment later.</p></header><nav aria-label="Design sections"><a href="#section-1">How a booking works</a><a href="#section-2">Two clients, one slot</a><a href="#section-3">People and scope</a><a href="#section-4">Records and access</a><a href="#section-5">Decisions and tradeoffs</a><a href="#section-6">Failure and recovery</a><a href="#section-7">Verification plan</a><a href="#section-8">Operating limits</a><a href="#section-9">Open questions</a></nav>
+<p><strong>Design status.</strong> Proposed pilot for one provider. The provider publishes fixed, non-overlapping slots. Clients can book and revisit an appointment. The provider still handles changes by phone during the pilot.</p>
+<p><strong>Success.</strong> Four out of five first-time clients should book without help in under two minutes. If two clients try to reserve the last slot at once, exactly one gets it. These are proposed targets to verify before launch.</p>
+<blockquote>
+<p><strong>First build.</strong> Seed two slots. Sign in as one client, reserve a time, and refresh the page. The same appointment should appear under “My bookings.” Then open a second account and try to claim the reserved time.</p>
+</blockquote>
+<h2 id="section-1">How a booking works</h2><p>The form can show a time that someone else has just booked. The service checks the signed-in client’s request against the database each time. A confirmation means the reservation has been saved.</p>
+<figure tabindex="0"><div class="walkthrough"><figcaption>System diagram</figcaption><div class="legend"><span>Component</span><span class="gate">Enforced rule</span><span class="store">Stored data</span></div><ol>
+<li><strong>Choose a time.</strong> The form lists upcoming openings in the provider’s time zone. The client selects a slot and checks the date, time and provider before submitting.</li>
+<li><strong>Check the request.</strong> The booking service gets the client ID from the signed-in session. It verifies the slot exists, belongs to this provider and is still in the future.</li>
+<li><strong>Save the reservation.</strong> A database constraint allows a single reservation for each slot. The service waits for the transaction to commit before returning a confirmation.</li>
+<li><strong>Show the result.</strong> The form displays the saved time or explains that the slot was taken and refreshes availability. The client can choose another time without signing in again.</li>
+</ol>
+</div><svg id="diagram-0" width="264.1736755371094" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="447.000244140625" viewBox="0 0 264.1736755371094 447.000244140625" role="graphics-document document" aria-roledescription="flowchart-v2"><style>#diagram-0{font-family:Arial,sans-serif;font-size:16px;fill:#333;}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#diagram-0 .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#diagram-0 .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#diagram-0 .error-icon{fill:#552222;}#diagram-0 .error-text{fill:#552222;stroke:#552222;}#diagram-0 .edge-thickness-normal{stroke-width:1px;}#diagram-0 .edge-thickness-thick{stroke-width:3.5px;}#diagram-0 .edge-pattern-solid{stroke-dasharray:0;}#diagram-0 .edge-thickness-invisible{stroke-width:0;fill:none;}#diagram-0 .edge-pattern-dashed{stroke-dasharray:3;}#diagram-0 .edge-pattern-dotted{stroke-dasharray:2;}#diagram-0 .marker{fill:#333333;stroke:#333333;}#diagram-0 .marker.cross{stroke:#333333;}#diagram-0 svg{font-family:Arial,sans-serif;font-size:16px;}#diagram-0 p{margin:0;}#diagram-0 .label{font-family:Arial,sans-serif;color:#333;}#diagram-0 .cluster-label text{fill:#333;}#diagram-0 .cluster-label span{color:#333;}#diagram-0 .cluster-label span p{background-color:transparent;}#diagram-0 .label text,#diagram-0 span{fill:#333;color:#333;}#diagram-0 .node rect,#diagram-0 .node circle,#diagram-0 .node ellipse,#diagram-0 .node polygon,#diagram-0 .node path{fill:#ECECFF;stroke:#9370DB;stroke-width:1px;}#diagram-0 .rough-node .label text,#diagram-0 .node .label text,#diagram-0 .image-shape .label,#diagram-0 .icon-shape .label{text-anchor:middle;}#diagram-0 .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}#diagram-0 .rough-node .label,#diagram-0 .node .label,#diagram-0 .image-shape .label,#diagram-0 .icon-shape .label{text-align:center;}#diagram-0 .node.clickable{cursor:pointer;}#diagram-0 .root .anchor path{fill:#333333!important;stroke-width:0;stroke:#333333;}#diagram-0 .arrowheadPath{fill:#333333;}#diagram-0 .edgePaths .path{stroke:#333333;stroke-width:1px;}#diagram-0 .flowchart-link{stroke:#333333;fill:none;}#diagram-0 .edgeLabel{background-color:rgba(232,232,232, 0.8);text-align:center;}#diagram-0 .edgeLabel p{background-color:rgba(232,232,232, 0.8);}#diagram-0 .edgeLabel rect{opacity:0.5;background-color:rgba(232,232,232, 0.8);fill:rgba(232,232,232, 0.8);}#diagram-0 .labelBkg{background-color:rgba(232, 232, 232, 0.5);}#diagram-0 .cluster rect{fill:#ffffde;stroke:#aaaa33;stroke-width:1px;}#diagram-0 .cluster text{fill:#333;}#diagram-0 .cluster span{color:#333;}#diagram-0 .node .collapsed-indicator{fill:#aaaa33;stroke:none;opacity:0.6;}#diagram-0 .node .collapsed-separator{stroke:#aaaa33;stroke-width:0.75px;}#diagram-0 div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:Arial,sans-serif;font-size:12px;background:hsl(80, 100%, 96.2745098039%);border:1px solid #aaaa33;border-radius:2px;pointer-events:none;z-index:100;}#diagram-0 .flowchartTitleText{text-anchor:middle;font-size:18px;fill:#333;}#diagram-0 rect.text{fill:none;stroke-width:0;}#diagram-0 .icon-shape,#diagram-0 .image-shape{background-color:rgba(232,232,232, 0.8);text-align:center;}#diagram-0 .icon-shape p,#diagram-0 .image-shape p{background-color:rgba(232,232,232, 0.8);padding:2px;}#diagram-0 .icon-shape .label rect,#diagram-0 .image-shape .label rect{opacity:0.5;background-color:rgba(232,232,232, 0.8);fill:rgba(232,232,232, 0.8);}#diagram-0 .label-icon{display:inline-block;height:1em;overflow:visible;vertical-align:-0.125em;}#diagram-0 .node .label-icon path{fill:currentColor;stroke:revert;stroke-width:revert;}#diagram-0 .node .neo-node{stroke:#9370DB;}#diagram-0 [data-look="neo"].node rect,#diagram-0 [data-look="neo"].cluster rect,#diagram-0 [data-look="neo"].node polygon{stroke:#9370DB;filter:drop-shadow(1px 2px 2px rgba(185, 185, 185, 1));}#diagram-0 [data-look="neo"].swimlane.cluster rect{filter:none;}#diagram-0 [data-look="neo"].node path{stroke:#9370DB;stroke-width:1px;}#diagram-0 [data-look="neo"].node .outer-path{filter:drop-shadow(1px 2px 2px rgba(185, 185, 185, 1));}#diagram-0 [data-look="neo"].node .neo-line path{stroke:#9370DB;filter:none;}#diagram-0 [data-look="neo"].node circle{stroke:#9370DB;filter:drop-shadow(1px 2px 2px rgba(185, 185, 185, 1));}#diagram-0 [data-look="neo"].node circle .state-start{fill:#000000;}#diagram-0 [data-look="neo"].icon-shape .icon{fill:#9370DB;filter:drop-shadow(1px 2px 2px rgba(185, 185, 185, 1));}#diagram-0 [data-look="neo"].icon-shape .icon-neo path{stroke:#9370DB;filter:drop-shadow(1px 2px 2px rgba(185, 185, 185, 1));}#diagram-0 :root{--mermaid-font-family:"trebuchet ms",verdana,arial,sans-serif;}</style><g><marker id="diagram-0_flowchart-v2-pointEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></path></marker><marker id="diagram-0_flowchart-v2-pointStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="4.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 5 L 10 10 L 10 0 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></path></marker><marker id="diagram-0_flowchart-v2-pointEnd-margin" class="marker flowchart-v2" viewBox="0 0 11.5 14" refX="11.5" refY="7" markerUnits="userSpaceOnUse" markerWidth="10.5" markerHeight="14" orient="auto"><path d="M 0 0 L 11.5 7 L 0 14 z" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0;"></path></marker><marker id="diagram-0_flowchart-v2-pointStart-margin" class="marker flowchart-v2" viewBox="0 0 11.5 14" refX="1" refY="7" markerUnits="userSpaceOnUse" markerWidth="11.5" markerHeight="14" orient="auto"><polygon points="0,7 11.5,14 11.5,0" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0;"></polygon></marker><marker id="diagram-0_flowchart-v2-circleEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="11" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></circle></marker><marker id="diagram-0_flowchart-v2-circleStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="-1" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></circle></marker><marker id="diagram-0_flowchart-v2-circleEnd-margin" class="marker flowchart-v2" viewBox="0 0 10 10" refY="5" refX="12.25" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0;"></circle></marker><marker id="diagram-0_flowchart-v2-circleStart-margin" class="marker flowchart-v2" viewBox="0 0 10 10" refX="-2" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0;"></circle></marker><marker id="diagram-0_flowchart-v2-crossEnd" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="12" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0;"></path></marker><marker id="diagram-0_flowchart-v2-crossStart" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="-1" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0;"></path></marker><marker id="diagram-0_flowchart-v2-crossEnd-margin" class="marker cross flowchart-v2" viewBox="0 0 15 15" refX="17.7" refY="7.5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M 1,1 L 14,14 M 1,14 L 14,1" class="arrowMarkerPath" style="stroke-width: 2.5;"></path></marker><marker id="diagram-0_flowchart-v2-crossStart-margin" class="marker cross flowchart-v2" viewBox="0 0 15 15" refX="-3.5" refY="7.5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M 1,1 L 14,14 M 1,14 L 14,1" class="arrowMarkerPath" style="stroke-width: 2.5; stroke-dasharray: 1, 0;"></path></marker><g class="root"><g class="clusters"></g><g class="edgePaths"><path d="M128.523,62L128.523,67.417C128.523,72.833,128.523,83.667,128.523,93.833C128.523,104,128.523,113.5,128.523,118.25L128.523,123" id="diagram-0-L_C_F_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_C_F_0" data-points="W3sieCI6MTI4LjUyMzQzNzUsInkiOjYyfSx7IngiOjEyOC41MjM0Mzc1LCJ5Ijo5NC41fSx7IngiOjEyOC41MjM0Mzc1LCJ5IjoxMjd9XQ==" data-look="classic" marker-end="url(#diagram-0_flowchart-v2-pointEnd)"></path><path d="M98.198,181L92.097,186.432C85.996,191.863,73.795,202.727,73.297,213.147C72.799,223.567,84.005,233.543,89.608,238.531L95.21,243.52" id="diagram-0-L_F_S_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_F_S_0" data-points="W3sieCI6OTguMTk3NzczNzgzMTg1ODQsInkiOjE4MX0seyJ4Ijo2MS41OTM3NSwieSI6MjEzLjU4OTg0Mzc1fSx7IngiOjk4LjE5Nzc3Mzc4MzE4NTg0LCJ5IjoyNDYuMTc5Njg3NX1d" data-look="classic" marker-end="url(#diagram-0_flowchart-v2-pointEnd)"></path><path d="M98.464,300.18L92.434,305.596C86.403,311.013,74.342,321.846,73.041,332.644C71.74,343.441,81.198,354.202,85.928,359.582L90.657,364.963" id="diagram-0-L_S_D_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_S_D_0" data-points="W3sieCI6OTguNDYzOTU3NDU3OTgzMTgsInkiOjMwMC4xNzk2ODc1fSx7IngiOjYyLjI4MTI1LCJ5IjozMzIuNjc5Njg3NX0seyJ4Ijo5My4yOTc4NDY4NTgxNjY4NSwieSI6MzY3Ljk2NzQyMDQ0ODc3Nn1d" data-look="classic" marker-end="url(#diagram-0_flowchart-v2-pointEnd)"></path><path d="M163.749,367.967L168.918,362.086C174.088,356.205,184.427,344.442,184.062,333.59C183.697,322.737,172.628,312.795,167.093,307.824L161.559,302.853" id="diagram-0-L_D_S_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_D_S_0" data-points="W3sieCI6MTYzLjc0OTAyODE0MTgzMzE1LCJ5IjozNjcuOTY3NDIwNDQ4Nzc2fSx7IngiOjE5NC43NjU2MjUsInkiOjMzMi42Nzk2ODc1fSx7IngiOjE1OC41ODI5MTc1NDIwMTY4MiwieSI6MzAwLjE3OTY4NzV9XQ==" data-look="classic" marker-end="url(#diagram-0_flowchart-v2-pointEnd)"></path><path d="M158.849,246.18L164.95,240.748C171.05,235.316,183.252,224.453,183.75,214.033C184.248,203.613,173.042,193.637,167.439,188.648L161.837,183.66" id="diagram-0-L_S_F_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_S_F_0" data-points="W3sieCI6MTU4Ljg0OTEwMTIxNjgxNDE1LCJ5IjoyNDYuMTc5Njg3NX0seyJ4IjoxOTUuNDUzMTI1LCJ5IjoyMTMuNTg5ODQzNzV9LHsieCI6MTU4Ljg0OTEwMTIxNjgxNDE1LCJ5IjoxODF9XQ==" data-look="classic" marker-end="url(#diagram-0_flowchart-v2-pointEnd)"></path></g><g class="edgeLabels"><g class="edgeLabel" transform="translate(128.5234375, 94.5)"><g class="label" data-id="L_C_F_0" transform="translate(0, -10.5)"><g><rect class="background" style="" x="-49.578125" y="0" width="99.15625" height="21"></rect><text y="-10.1" text-anchor="middle" style=""><tspan class="text-outer-tspan row" x="0" y="-0.1em" dy="1.1em" text-anchor="middle"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">Selects</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> a</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> slot</tspan></tspan></text></g></g></g><g class="edgeLabel" transform="translate(61.59375, 213.58984375)"><g class="label" data-id="L_F_S_0" transform="translate(0, -10.58984375)"><g><rect class="background" style="" x="-53.59375" y="0" width="107.1875" height="21.1796875"></rect><text y="-10.1" text-anchor="middle" style=""><tspan class="text-outer-tspan row" x="0" y="-0.1em" dy="1.1em" text-anchor="middle"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">Sends</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> request</tspan></tspan></text></g></g></g><g class="edgeLabel" transform="translate(62.28125, 332.6796875)"><g class="label" data-id="L_S_D_0" transform="translate(0, -10.5)"><g><rect class="background" style="" x="-50.4609375" y="0" width="100.921875" height="21"></rect><text y="-10.1" text-anchor="middle" style=""><tspan class="text-outer-tspan row" x="0" y="-0.1em" dy="1.1em" text-anchor="middle"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">Reserves</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> slot</tspan></tspan></text></g></g></g><g class="edgeLabel" transform="translate(194.15024, 332.12694)"><g class="label" data-id="L_D_S_0" transform="translate(0, -10.5)"><g><rect class="background" style="" x="-62.0234375" y="0" width="124.046875" height="21"></rect><text y="-10.1" text-anchor="middle" style=""><tspan class="text-outer-tspan row" x="0" y="-0.1em" dy="1.1em" text-anchor="middle"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">Owner</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> or</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> conflict</tspan></tspan></text></g></g></g><g class="edgeLabel" transform="translate(195.453125, 213.58984375)"><g class="label" data-id="L_S_F_0" transform="translate(0, -10.5)"><g><rect class="background" style="" x="-60.265625" y="0" width="120.53125" height="21"></rect><text y="-10.1" text-anchor="middle" style=""><tspan class="text-outer-tspan row" x="0" y="-0.1em" dy="1.1em" text-anchor="middle"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">Booked</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> or</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> taken</tspan></tspan></text></g></g></g></g><g class="nodes"><g class="node default" id="diagram-0-flowchart-C-0" data-look="classic" transform="translate(128.5234375, 35)"><rect class="basic label-container" style="" x="-50.453125" y="-27" width="100.90625" height="54"></rect><g class="label" style="" transform="translate(-20.453125, -12)"><rect></rect><foreignObject width="40.90625" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>Client</p></span></div></foreignObject></g></g><g class="node default" id="diagram-0-flowchart-F-1" data-look="classic" transform="translate(128.5234375, 154)"><rect class="basic label-container" style="" x="-77.1328125" y="-27" width="154.265625" height="54"></rect><g class="label" style="" transform="translate(-47.1328125, -12)"><rect></rect><foreignObject width="94.265625" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>Booking form</p></span></div></foreignObject></g></g><g class="node default gate" id="diagram-0-flowchart-S-3" data-look="classic" transform="translate(128.5234375, 273.1796875)"><rect class="basic label-container" style="" x="-86.4765625" y="-27" width="172.953125" height="54"></rect><g class="label" style="" transform="translate(-56.4765625, -12)"><rect></rect><foreignObject width="112.953125" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>Booking service</p></span></div></foreignObject></g></g><g class="node default store" id="diagram-0-flowchart-D-5" data-look="classic" transform="translate(128.5234375, 402.08998107910156)"><path d="M0,11.609534011783609 a54.1875,11.609534011783609 0,0,0 108.375,0 a54.1875,11.609534011783609 0,0,0 -108.375,0 l0,50.60953401178361 a54.1875,11.609534011783609 0,0,0 108.375,0 l0,-50.60953401178361" class="basic label-container outer-path" style="" transform="translate(-54.1875, -36.91430101767541)"></path><g class="label" style="" transform="translate(-46.6875, -2)"><rect></rect><foreignObject width="93.375" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>Reservations</p></span></div></foreignObject></g></g></g></g></g><defs><filter id="diagram-0-drop-shadow" height="130%" width="130%"><feDropShadow dx="4" dy="4" stdDeviation="0" flood-opacity="0.06" flood-color="#000000"></feDropShadow></filter></defs><defs><filter id="diagram-0-drop-shadow-small" height="150%" width="150%"><feDropShadow dx="2" dy="2" stdDeviation="0" flood-opacity="0.06" flood-color="#000000"></feDropShadow></filter></defs></svg></figure><h2 id="section-2">Two clients, one slot</h2><p>Maya and Jo both see Tuesday at 10:00. Maya’s write commits first. Even if Jo’s screen still shows 10:00 as open, the database resolves the competing requests.</p>
+<figure tabindex="0"><div class="walkthrough"><figcaption>System diagram</figcaption><div class="legend"><span>Component</span><span class="gate">Enforced rule</span><span class="store">Stored data</span><span class="decision">Decision</span></div><ol>
+<li><strong>Both requests arrive.</strong> Each client has a valid session. Each asks for the same slot ID. The order in which they loaded the page gives neither client priority.</li>
+<li><strong>The database accepts one write.</strong> Maya’s reservation commits. Jo’s attempted insert conflicts with the unique slot ID. The service checks whether the saved reservation belongs to the caller.</li>
+<li><strong>Each person gets a different answer.</strong> Maya sees “You’re booked for Tuesday at 10:00.” Jo sees “That time was just taken. Choose another slot.” Jo receives no details about Maya.</li>
+<li><strong>A lost reply is recoverable.</strong> If Maya closes the page before seeing the confirmation, she can reopen My bookings. Retrying the same slot also returns her existing reservation.</li>
+</ol>
+</div><svg id="diagram-1" width="310.359375" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="330.60052490234375" viewBox="0 0 310.359375 330.60052490234375" role="graphics-document document" aria-roledescription="flowchart-v2"><style>#diagram-1{font-family:Arial,sans-serif;font-size:16px;fill:#333;}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#diagram-1 .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#diagram-1 .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#diagram-1 .error-icon{fill:#552222;}#diagram-1 .error-text{fill:#552222;stroke:#552222;}#diagram-1 .edge-thickness-normal{stroke-width:1px;}#diagram-1 .edge-thickness-thick{stroke-width:3.5px;}#diagram-1 .edge-pattern-solid{stroke-dasharray:0;}#diagram-1 .edge-thickness-invisible{stroke-width:0;fill:none;}#diagram-1 .edge-pattern-dashed{stroke-dasharray:3;}#diagram-1 .edge-pattern-dotted{stroke-dasharray:2;}#diagram-1 .marker{fill:#333333;stroke:#333333;}#diagram-1 .marker.cross{stroke:#333333;}#diagram-1 svg{font-family:Arial,sans-serif;font-size:16px;}#diagram-1 p{margin:0;}#diagram-1 .label{font-family:Arial,sans-serif;color:#333;}#diagram-1 .cluster-label text{fill:#333;}#diagram-1 .cluster-label span{color:#333;}#diagram-1 .cluster-label span p{background-color:transparent;}#diagram-1 .label text,#diagram-1 span{fill:#333;color:#333;}#diagram-1 .node rect,#diagram-1 .node circle,#diagram-1 .node ellipse,#diagram-1 .node polygon,#diagram-1 .node path{fill:#ECECFF;stroke:#9370DB;stroke-width:1px;}#diagram-1 .rough-node .label text,#diagram-1 .node .label text,#diagram-1 .image-shape .label,#diagram-1 .icon-shape .label{text-anchor:middle;}#diagram-1 .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}#diagram-1 .rough-node .label,#diagram-1 .node .label,#diagram-1 .image-shape .label,#diagram-1 .icon-shape .label{text-align:center;}#diagram-1 .node.clickable{cursor:pointer;}#diagram-1 .root .anchor path{fill:#333333!important;stroke-width:0;stroke:#333333;}#diagram-1 .arrowheadPath{fill:#333333;}#diagram-1 .edgePaths .path{stroke:#333333;stroke-width:1px;}#diagram-1 .flowchart-link{stroke:#333333;fill:none;}#diagram-1 .edgeLabel{background-color:rgba(232,232,232, 0.8);text-align:center;}#diagram-1 .edgeLabel p{background-color:rgba(232,232,232, 0.8);}#diagram-1 .edgeLabel rect{opacity:0.5;background-color:rgba(232,232,232, 0.8);fill:rgba(232,232,232, 0.8);}#diagram-1 .labelBkg{background-color:rgba(232, 232, 232, 0.5);}#diagram-1 .cluster rect{fill:#ffffde;stroke:#aaaa33;stroke-width:1px;}#diagram-1 .cluster text{fill:#333;}#diagram-1 .cluster span{color:#333;}#diagram-1 .node .collapsed-indicator{fill:#aaaa33;stroke:none;opacity:0.6;}#diagram-1 .node .collapsed-separator{stroke:#aaaa33;stroke-width:0.75px;}#diagram-1 div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:Arial,sans-serif;font-size:12px;background:hsl(80, 100%, 96.2745098039%);border:1px solid #aaaa33;border-radius:2px;pointer-events:none;z-index:100;}#diagram-1 .flowchartTitleText{text-anchor:middle;font-size:18px;fill:#333;}#diagram-1 rect.text{fill:none;stroke-width:0;}#diagram-1 .icon-shape,#diagram-1 .image-shape{background-color:rgba(232,232,232, 0.8);text-align:center;}#diagram-1 .icon-shape p,#diagram-1 .image-shape p{background-color:rgba(232,232,232, 0.8);padding:2px;}#diagram-1 .icon-shape .label rect,#diagram-1 .image-shape .label rect{opacity:0.5;background-color:rgba(232,232,232, 0.8);fill:rgba(232,232,232, 0.8);}#diagram-1 .label-icon{display:inline-block;height:1em;overflow:visible;vertical-align:-0.125em;}#diagram-1 .node .label-icon path{fill:currentColor;stroke:revert;stroke-width:revert;}#diagram-1 .node .neo-node{stroke:#9370DB;}#diagram-1 [data-look="neo"].node rect,#diagram-1 [data-look="neo"].cluster rect,#diagram-1 [data-look="neo"].node polygon{stroke:#9370DB;filter:drop-shadow(1px 2px 2px rgba(185, 185, 185, 1));}#diagram-1 [data-look="neo"].swimlane.cluster rect{filter:none;}#diagram-1 [data-look="neo"].node path{stroke:#9370DB;stroke-width:1px;}#diagram-1 [data-look="neo"].node .outer-path{filter:drop-shadow(1px 2px 2px rgba(185, 185, 185, 1));}#diagram-1 [data-look="neo"].node .neo-line path{stroke:#9370DB;filter:none;}#diagram-1 [data-look="neo"].node circle{stroke:#9370DB;filter:drop-shadow(1px 2px 2px rgba(185, 185, 185, 1));}#diagram-1 [data-look="neo"].node circle .state-start{fill:#000000;}#diagram-1 [data-look="neo"].icon-shape .icon{fill:#9370DB;filter:drop-shadow(1px 2px 2px rgba(185, 185, 185, 1));}#diagram-1 [data-look="neo"].icon-shape .icon-neo path{stroke:#9370DB;filter:drop-shadow(1px 2px 2px rgba(185, 185, 185, 1));}#diagram-1 :root{--mermaid-font-family:"trebuchet ms",verdana,arial,sans-serif;}</style><g><marker id="diagram-1_flowchart-v2-pointEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></path></marker><marker id="diagram-1_flowchart-v2-pointStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="4.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 5 L 10 10 L 10 0 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></path></marker><marker id="diagram-1_flowchart-v2-pointEnd-margin" class="marker flowchart-v2" viewBox="0 0 11.5 14" refX="11.5" refY="7" markerUnits="userSpaceOnUse" markerWidth="10.5" markerHeight="14" orient="auto"><path d="M 0 0 L 11.5 7 L 0 14 z" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0;"></path></marker><marker id="diagram-1_flowchart-v2-pointStart-margin" class="marker flowchart-v2" viewBox="0 0 11.5 14" refX="1" refY="7" markerUnits="userSpaceOnUse" markerWidth="11.5" markerHeight="14" orient="auto"><polygon points="0,7 11.5,14 11.5,0" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0;"></polygon></marker><marker id="diagram-1_flowchart-v2-circleEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="11" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></circle></marker><marker id="diagram-1_flowchart-v2-circleStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="-1" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></circle></marker><marker id="diagram-1_flowchart-v2-circleEnd-margin" class="marker flowchart-v2" viewBox="0 0 10 10" refY="5" refX="12.25" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0;"></circle></marker><marker id="diagram-1_flowchart-v2-circleStart-margin" class="marker flowchart-v2" viewBox="0 0 10 10" refX="-2" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0;"></circle></marker><marker id="diagram-1_flowchart-v2-crossEnd" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="12" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0;"></path></marker><marker id="diagram-1_flowchart-v2-crossStart" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="-1" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0;"></path></marker><marker id="diagram-1_flowchart-v2-crossEnd-margin" class="marker cross flowchart-v2" viewBox="0 0 15 15" refX="17.7" refY="7.5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M 1,1 L 14,14 M 1,14 L 14,1" class="arrowMarkerPath" style="stroke-width: 2.5;"></path></marker><marker id="diagram-1_flowchart-v2-crossStart-margin" class="marker cross flowchart-v2" viewBox="0 0 15 15" refX="-3.5" refY="7.5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M 1,1 L 14,14 M 1,14 L 14,1" class="arrowMarkerPath" style="stroke-width: 2.5; stroke-dasharray: 1, 0;"></path></marker><g class="root"><g class="clusters"></g><g class="edgePaths"><path d="M90.449,62L90.449,67.417C90.449,72.833,90.449,83.667,95.48,94.032C100.51,104.398,110.571,114.296,115.601,119.246L120.631,124.195" id="diagram-1-L_M_U_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_M_U_0" data-points="W3sieCI6OTAuNDQ5MjE4NzUsInkiOjYyfSx7IngiOjkwLjQ0OTIxODc1LCJ5Ijo5NC41fSx7IngiOjEyMy40ODI2MzUyNDE1OTY2NCwieSI6MTI3fV0=" data-look="classic" marker-end="url(#diagram-1_flowchart-v2-pointEnd)"></path><path d="M211.402,62L211.402,67.417C211.402,72.833,211.402,83.667,206.372,94.032C201.342,104.398,191.281,114.296,186.251,119.246L181.22,124.195" id="diagram-1-L_J_U_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_J_U_0" data-points="W3sieCI6MjExLjQwMjM0Mzc1LCJ5Ijo2Mn0seyJ4IjoyMTEuNDAyMzQzNzUsInkiOjk0LjV9LHsieCI6MTc4LjM2ODkyNzI1ODQwMzM1LCJ5IjoxMjd9XQ==" data-look="classic" marker-end="url(#diagram-1_flowchart-v2-pointEnd)"></path><path d="M114.582,181L107.291,186.417C100,191.833,85.418,202.667,78.127,212.833C70.836,223,70.836,232.5,70.836,237.25L70.836,242" id="diagram-1-L_U_R_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_U_R_0" data-points="W3sieCI6MTE0LjU4MjQ5MDgwODgyMzU0LCJ5IjoxODF9LHsieCI6NzAuODM1OTM3NSwieSI6MjEzLjV9LHsieCI6NzAuODM1OTM3NSwieSI6MjQ2fV0=" data-look="classic" marker-end="url(#diagram-1_flowchart-v2-pointEnd)"></path><path d="M187.269,181L194.56,186.417C201.851,191.833,216.433,202.667,223.725,214.717C231.016,226.767,231.016,240.034,231.016,246.667L231.016,253.3" id="diagram-1-L_U_A_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_U_A_0" data-points="W3sieCI6MTg3LjI2OTA3MTY5MTE3NjQ2LCJ5IjoxODF9LHsieCI6MjMxLjAxNTYyNSwieSI6MjEzLjV9LHsieCI6MjMxLjAxNTYyNSwieSI6MjU3LjMwMDI1NDgyMTc3NzM0fV0=" data-look="classic" marker-end="url(#diagram-1_flowchart-v2-pointEnd)"></path></g><g class="edgeLabels"><g class="edgeLabel" transform="translate(90.44921875, 94.5)"><g class="label" data-id="L_M_U_0" transform="translate(0, -10.5)"><g><rect class="background" style="" x="-50.4765625" y="0" width="100.953125" height="21"></rect><text y="-10.1" text-anchor="middle" style=""><tspan class="text-outer-tspan row" x="0" y="-0.1em" dy="1.1em" text-anchor="middle"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">Selects</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> 10:00</tspan></tspan></text></g></g></g><g class="edgeLabel" transform="translate(211.40234375, 94.5)"><g class="label" data-id="L_J_U_0" transform="translate(0, -10.5)"><g><rect class="background" style="" x="-50.4765625" y="0" width="100.953125" height="21"></rect><text y="-10.1" text-anchor="middle" style=""><tspan class="text-outer-tspan row" x="0" y="-0.1em" dy="1.1em" text-anchor="middle"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">Selects</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> 10:00</tspan></tspan></text></g></g></g><g class="edgeLabel" transform="translate(70.8359375, 213.5)"><g class="label" data-id="L_U_R_0" transform="translate(0, -10.5)"><g><rect class="background" style="" x="-45.5546875" y="0" width="91.109375" height="21"></rect><text y="-10.1" text-anchor="middle" style=""><tspan class="text-outer-tspan row" x="0" y="-0.1em" dy="1.1em" text-anchor="middle"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">First</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> commit</tspan></tspan></text></g></g></g><g class="edgeLabel" transform="translate(231.015625, 213.5)"><g class="label" data-id="L_U_A_0" transform="translate(0, -10.5)"><g><rect class="background" style="" x="-28.6796875" y="0" width="57.359375" height="21"></rect><text y="-10.1" text-anchor="middle" style=""><tspan class="text-outer-tspan row" x="0" y="-0.1em" dy="1.1em" text-anchor="middle"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">Conflict</tspan></tspan></text></g></g></g></g><g class="nodes"><g class="node default" id="diagram-1-flowchart-M-0" data-look="classic" transform="translate(90.44921875, 35)"><rect class="basic label-container" style="" x="-49.5625" y="-27" width="99.125" height="54"></rect><g class="label" style="" transform="translate(-19.5625, -12)"><rect></rect><foreignObject width="39.125" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>Maya</p></span></div></foreignObject></g></g><g class="node default gate" id="diagram-1-flowchart-U-1" data-look="classic" transform="translate(150.92578125, 154)"><rect class="basic label-container" style="" x="-80.25" y="-27" width="160.5" height="54"></rect><g class="label" style="" transform="translate(-50.25, -12)"><rect></rect><foreignObject width="100.5" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>Unique slot ID</p></span></div></foreignObject></g></g><g class="node default" id="diagram-1-flowchart-J-2" data-look="classic" transform="translate(211.40234375, 35)"><rect class="basic label-container" style="" x="-38.453125" y="-27" width="76.90625" height="54"></rect><g class="label" style="" transform="translate(-8.453125, -12)"><rect></rect><foreignObject width="16.90625" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>Jo</p></span></div></foreignObject></g></g><g class="node default store" id="diagram-1-flowchart-R-5" data-look="classic" transform="translate(70.8359375, 284.30025482177734)"><path d="M0,12.533503708782646 a62.8359375,12.533503708782646 0,0,0 125.671875,0 a62.8359375,12.533503708782646 0,0,0 -125.671875,0 l0,51.533503708782646 a62.8359375,12.533503708782646 0,0,0 125.671875,0 l0,-51.533503708782646" class="basic label-container outer-path" style="" transform="translate(-62.8359375, -38.30025556317397)"></path><g class="label" style="" transform="translate(-55.3359375, -2)"><rect></rect><foreignObject width="110.671875" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>Maya's booking</p></span></div></foreignObject></g></g><g class="node default decision" id="diagram-1-flowchart-A-7" data-look="classic" transform="translate(231.015625, 284.30025482177734)"><rect class="basic label-container" style="" x="-71.34375" y="-27" width="142.6875" height="54"></rect><g class="label" style="" transform="translate(-41.34375, -12)"><rect></rect><foreignObject width="82.6875" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>Other times</p></span></div></foreignObject></g></g></g></g></g><defs><filter id="diagram-1-drop-shadow" height="130%" width="130%"><feDropShadow dx="4" dy="4" stdDeviation="0" flood-opacity="0.06" flood-color="#000000"></feDropShadow></filter></defs><defs><filter id="diagram-1-drop-shadow-small" height="150%" width="150%"><feDropShadow dx="2" dy="2" stdDeviation="0" flood-opacity="0.06" flood-color="#000000"></feDropShadow></filter></defs></svg></figure><blockquote>
+<p><strong>What settles the race?</strong> The database accepts one reservation for the slot across all running copies of the service. Disabling the submit button only prevents extra taps in one browser.</p>
+</blockquote>
+<h2 id="section-3">People and scope</h2><div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Person</th>
+<th>What they need</th>
+<th>Boundary for the pilot</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Signed-in client</td>
+<td>Choose an open time, see a clear result and find it again</td>
+<td>Can read their own bookings and public availability</td>
+</tr>
+<tr>
+<td>Provider</td>
+<td>Publish valid times and honor the schedule</td>
+<td>Supplies the slot list and handles cancellation requests directly</td>
+</tr>
+<tr>
+<td>Client using a keyboard or screen reader</td>
+<td>Identify dates, choose a slot and hear the result</td>
+<td>Every action works by keyboard. A status message announces the outcome and identifies the next action</td>
+</tr>
+</tbody></table></div>
+<p>The provider must confirm the slot list before opening bookings. The pilot assumes the provider can keep that list stable. If a schedule change affects an existing appointment, the provider needs a way to contact that client before changing the slot.</p>
+<h2 id="section-4">Records and access</h2><div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Record</th>
+<th>Fields needed for the pilot</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Slot</td>
+<td>Slot ID, start and end instants, provider time zone</td>
+<td>The provider supplies distinct, non-overlapping intervals. Validate the entire schedule before publishing it.</td>
+</tr>
+<tr>
+<td>Reservation</td>
+<td>Reservation ID, slot ID, client ID, creation time</td>
+<td>Slot ID references a published slot and is unique. Client ID comes from the session.</td>
+</tr>
+<tr>
+<td>Session</td>
+<td>Authenticated client ID and expiry</td>
+<td>Check the session on every private read and write. Ask the client to sign in again when it expires.</td>
+</tr>
+</tbody></table></div>
+<p>Store times as instants and display the provider’s time zone with the date on selection and confirmation. Derive open times from future slots without a reservation. A second availability flag would require a second write and could disagree with the saved booking.</p>
+<h3>Service contract</h3>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Input</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>GET /slots</code></td>
+<td>Signed-in session</td>
+<td>Open slot IDs and times for the booking form</td>
+</tr>
+<tr>
+<td><code>POST /reservations</code></td>
+<td>Session and selected slot ID</td>
+<td>201 on commit, 200 on an owner retry, 409 for another owner, 422 for an invalid or past slot</td>
+</tr>
+<tr>
+<td><code>GET /me/reservations</code></td>
+<td>Signed-in session</td>
+<td>The caller’s upcoming bookings, including reservation IDs and times</td>
+</tr>
+</tbody></table></div>
+<p>An expired session returns 401. For the write, try an insert with conflict handling on the unique slot ID. If it inserts nothing, read the existing owner in a subsequent statement under read committed isolation. If the outcome is uncertain, return a retryable error. Keep the write transaction short so other requests can resolve promptly.</p>
+<h2 id="section-5">Decisions and tradeoffs</h2><div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Choice</th>
+<th>Why it fits</th>
+<th>Revisit when</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>One service and a relational database</td>
+<td>The same transaction can enforce the booking rule and persist the result.</td>
+<td>Measured contention slows unrelated bookings.</td>
+</tr>
+<tr>
+<td>Reserve on submit</td>
+<td>Clients can browse without tying up inventory. A popular slot may disappear while they decide.</td>
+<td>Pilot users repeatedly lose slots during a longer checkout.</td>
+</tr>
+<tr>
+<td>One unique slot ID per reservation</td>
+<td>An exact slot match handles duplicate submissions and simultaneous clients.</td>
+<td>Providers offer overlapping times or appointments of different lengths. Then enforce the provider’s time range across records.</td>
+</tr>
+<tr>
+<td>Confirmation on the page</td>
+<td>A saved booking is available immediately and after refresh.</td>
+<td>Clients miss appointments because they need reminders or calendar invitations.</td>
+</tr>
+</tbody></table></div>
+<h2 id="section-6">Failure and recovery</h2><div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>What must never happen</th>
+<th>Enforcement</th>
+<th>What the client sees</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Two clients receive the same appointment</td>
+<td>Unique slot constraint and a check of the saved owner</td>
+<td>One confirmation and one invitation to choose another time</td>
+</tr>
+<tr>
+<td>A client sees someone else’s details</td>
+<td>Scope reads to the session and omit owner data from conflicts</td>
+<td>Only their own reservations appear</td>
+</tr>
+<tr>
+<td>The form promises an unsaved time</td>
+<td>Confirm after commit. On timeout, look up the same slot for the signed-in client.</td>
+<td>“We couldn’t verify your booking. Check My bookings or try again.”</td>
+</tr>
+<tr>
+<td>A retry creates another reservation</td>
+<td>The same owner and slot return the saved reservation ID</td>
+<td>The original confirmation reappears</td>
+</tr>
+</tbody></table></div>
+<h2 id="section-7">Verification plan</h2><div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>How to run it</th>
+<th>Passing result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>First booking</td>
+<td>Start with two slots, book one and refresh</td>
+<td>One saved appointment and one remaining opening</td>
+</tr>
+<tr>
+<td>Simultaneous requests</td>
+<td>Release two accounts against the same free slot at once</td>
+<td>One 201, one 409 and one database row</td>
+</tr>
+<tr>
+<td>Lost confirmation</td>
+<td>Drop the response after commit and repeat the request</td>
+<td>200 with the original ID and one row</td>
+</tr>
+<tr>
+<td>Outage</td>
+<td>Interrupt database access during submission, restore it and retry</td>
+<td>The form reports uncertainty until the service verifies the outcome</td>
+</tr>
+<tr>
+<td>Privacy</td>
+<td>Submit a different client ID and inspect the conflict response</td>
+<td>The session determines ownership. The response exposes no other client’s identity.</td>
+</tr>
+<tr>
+<td>Accessibility</td>
+<td>Complete both outcomes by keyboard and with a screen reader</td>
+<td>The reader announces the result and the next action is reachable</td>
+</tr>
+</tbody></table></div>
+<p>Time the pilot from the first display of available times to confirmation. Record where each participant pauses or needs help. Compare the initial five sessions with the proposed target and investigate each failed attempt.</p>
+<h2 id="section-8">Operating limits</h2><p><strong>Response time.</strong> Start with a proposed target of two seconds for 95% of booking requests. Measure from submit to a visible result. Track database wait time separately to see whether competing reservations explain slow responses.</p>
+<p><strong>Reliability.</strong> Count new reservations, owner retries, conflicts and uncertain outcomes separately. Investigate any confirmed booking that cannot be found after refresh. Record a request ID and outcome for troubleshooting. Keep client names and session credentials out of event logs.</p>
+<p><strong>Cost.</strong> The pilot needs a running service and persistent database. Estimate monthly cost from the provider’s expected request volume and hosting plan before choosing a deployment. The budget is open.</p>
+<h2 id="section-9">Open questions</h2><ul>
+<li><strong>Provider policy.</strong> Can one client hold several upcoming appointments? A one-per-client rule would add a second constraint and a different conflict message.</li>
+<li><strong>Schedule.</strong> How long is each appointment, and how far ahead can someone book? Confirm the publishing rules before importing real times.</li>
+<li><strong>Changes.</strong> When may a client cancel, and when can another client take the released slot? Resolve how to preserve prior confirmations before allowing reuse.</li>
+</ul>
+</main></body>
+</html>

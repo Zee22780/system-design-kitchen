@@ -51,7 +51,7 @@ A completed intake produces: a problem statement, success criteria with an eval 
 
 ## Stage 3 — Technical requirements
 
-Every question maps to a block decision; nothing is asked that doesn't.
+Walk through one real task from trigger to result. For a conventional application, establish the interface, permissions, source of truth and conflicting writes. For a fixed workflow, establish the stages, inputs, outputs and retry behavior. Use only the questions below that affect this feature; skip corpus and model questions for ordinary record handling.
 
 | # | Question | Routes to |
 |---|---|---|
@@ -76,10 +76,12 @@ Start at the **simplest rung that plausibly solves the root problem** — retrie
 
 | Signal from the intake | Archetype |
 |---|---|
+| User views or changes records under known rules | [Conventional application](../archetypes/conventional-application.md) |
+| Code runs known processing stages, optionally including a model call | [Fixed workflow](../archetypes/fixed-workflow.md); use the retrieval routes below for corpus Q&A |
 | Corpus fits in context (3.4), no actions (3.7) | **Just context** — no system to build |
 | Q&A over a corpus; single retrieval pass plausible; flow enumerable (3.6 = no) | [pipeline-rag](../archetypes/pipeline-rag.md) |
 | The next *search* depends on the last result (3.6 = yes, and the actions are searches) | [agentic-rag](../archetypes/agentic-rag.md) — only with the eval showing single-pass failing |
 | Tasks with real actions (3.7), path varies per input (3.6 = yes) | [single-agent-tools](../archetypes/single-agent-tools.md) |
 | Proven context overflow or true parallelism | [multi-agent-workflow](../archetypes/multi-agent-workflow.md) — the eval is the ticket |
 
-Then open the archetype's block manifest and work every row, deviating from defaults only with a reason — that's the design doc.
+Route distinct features separately when their tasks differ. Then open the archetype's block manifest and work every row, deviating from defaults only with a reason — that's the design doc.

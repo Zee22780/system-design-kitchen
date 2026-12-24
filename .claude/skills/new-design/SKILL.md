@@ -1,6 +1,6 @@
 ---
 name: new-design
-description: Generate a system design for a RAG or agent project from the kitchen's templates. Use when the user wants to start a new design, brings a project brief, or asks to design a system. Runs the intake (problem framing first), routes to an archetype, and produces a design doc in both markdown and HTML.
+description: Generate a system design for an application or AI feature from the kitchen's templates. Use when the user wants to start a new design, brings a project brief, or asks to design a system. Runs the intake (problem framing first), routes to an archetype, and produces a design doc in both markdown and HTML.
 ---
 
 # /new-design — Design Doc Generator
@@ -19,7 +19,7 @@ Run Stage 1 of `intake/design-questionnaire.md` conversationally.
 
 ## Phase 2 — Remaining intake
 
-Work Stages 2 and 3 of `intake/design-questionnaire.md`. Only ask what the conversation hasn't already answered; batch related questions (use AskUserQuestion with multiple questions where available). Record every answer — each maps to a block decision and gets cited as rationale later.
+Work Stages 2 and 3 of `intake/design-questionnaire.md`. Only ask what applies to this feature and what the conversation hasn't already answered; batch related questions (use AskUserQuestion with multiple questions where available). Record every answer — each maps to a block decision and gets cited as rationale later.
 
 **Always ask 2.8 explicitly, and don't accept a non-answer.** "General public," "internal staff," "everyone," or silence are the default wearing a hat — press once for specifics: name forms, languages and dialects, genders, access needs, and who the system acts *on* rather than *for*. These answers become the eval slices and drive the door checks in Phase 4, so a blank here propagates into every block. If the user genuinely doesn't know yet, record it as a named open question and a stated limit in the design doc — never let it pass silently.
 
@@ -33,7 +33,7 @@ Use the routing table at the bottom of the questionnaire. Rules:
 
 ## Phase 4 — Work the block manifest
 
-Open the chosen archetype in `archetypes/` and work every row of its manifest:
+Open the chosen archetype in `archetypes/` and work its decision table or block manifest:
 
 - Accept the default consciously, or open the block and choose an option using its decision criteria — always citing the intake answer that drove it.
 - Vendor/tool picks come only from each block's "Current picks," and get dated in the doc.
@@ -51,29 +51,13 @@ Then produce **both**:
 
 ### 1. `<project>-design.md` — the durable artifact
 
-Follow the archetype's design-doc checklist as the table of contents. Structure:
+Use `designs/_TEMPLATE.md` and the worked example under `designs/Appointment Booking/`. Put a short problem statement immediately after the title. Follow the overview with the architecture, decisions, failure recovery, verification, operating limits and unresolved questions needed to build the feature. Use the route checklist for additional detail. Label proposals and unknowns.
 
-1. Problem statement + success criteria (verbatim from the gate)
-2. Stakeholders & adoption: map, starting autonomy rung, written climbing criteria — plus **the named users from 2.8 in specifics**, who was not in the room, and any population named as a known limit
-3. Archetype + why — including the simpler rung considered and the escalation condition
-4. Block decisions table: block · choice · rationale (intake answer) · deviation-from-default flag
-5. Data flow (from the archetype, adapted)
-6. Failure modes & detection (from the chosen blocks, filtered to relevant)
-7. Never-events → enforcement mechanism
-8. Eval plan (from the Stage 1 sketch, expanded per `blocks/evals.md`) — including **the slices from 2.8 and the door-check cases from Phase 4**, with the note that scoring is reported disaggregated, not only in aggregate
-9. Cost & latency budgets (per task/query, from intake 3.8–3.9)
-10. Scaffolding tags — components expected to be deleted as models improve
-11. Open questions
-12. Link to the HTML version
+Give the main Mermaid diagram a numbered walkthrough directly below it. Mark nodes with the template’s semantic classes for safeguards, storage, decisions and model calls. Show a second path when a failure, retry, approval or concurrent operation changes the outcome. Use decision and test tables to make the rationale and expected behavior easy to find.
 
 ### 2. `<project>-design.html` — the stakeholder-facing version
 
-Same content, rendered as a self-contained HTML page **with the architecture diagram embedded**:
-
-- Start from the chosen archetype's diagram in `diagrams/` (copy its full CSS and structure — this is the kitchen's visual language; keep it exactly). The language: white page with a faint 28px blueprint grid, deep indigo hero block with animated uppercase display title (staggered letter reveal; accent letters), fuchsia as the star/decision accent, teal for structural underlines, semantic colors (cobalt = model call, red = gate, green = store/output), lilac lanes with hairline borders, cards with gray borders and offset shadows tinted per semantic color. `diagrams/pipeline-rag.html` is the canonical exemplar — if an archetype diagram ever drifts from it, pipeline-rag.html wins. The tokens live in `design-tokens.css` (repo root) as the edit-point; outputs stay self-contained, so values are copied in, never linked. `designs/Discovery Call System/discovery-call-read-design.html` shows the design-doc sections (problem box, tables, tags, budget cards) in this language.
-- **Customize the diagram to this design**: rename components to the actual choices (e.g., "Index" → "pgvector (hybrid)"), include optional lanes the design uses, delete optional lanes it doesn't, keep the legend and the code-vs-model color semantics.
-- Below the diagram, render the design doc sections (problem statement first, then decisions table, budgets, never-events, eval plan) using the same card/lane styling.
-- Must obey the diagram conventions in `CLAUDE.md`: fully self-contained (no external assets), light/dark via `prefers-color-scheme`, wide content in `overflow-x: auto` containers, every path on the page itself.
+Run `npm run export -- "designs/<Project Name>/<project-slug>-design.md"` from the kitchen root. Fix broken links or diagram errors in the Markdown and regenerate. For handoff, pass the destination directory as a second argument and give the builder both exported files. See the README for setup and reference handling.
 
 Offer to open the HTML in the browser when done.
 

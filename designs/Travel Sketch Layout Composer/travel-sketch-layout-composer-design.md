@@ -1,9 +1,26 @@
 # Travel Sketch Layout Composer — System Design
 
-**Archetype:** [Pipeline RAG](../../archetypes/pipeline-rag.md) *(adapted — see §3)* · **Diagram + stakeholder version:** [travel-sketch-layout-composer-design.html](travel-sketch-layout-composer-design.html)
+**Archetype:** [Fixed workflow](../../archetypes/fixed-workflow.md) · **Diagram + stakeholder version:** [travel-sketch-layout-composer-design.html](travel-sketch-layout-composer-design.html)
 **Date:** 2026-08-12 · **Status:** design complete, build not started · **Written against:** [PRINCIPLES.md](../../PRINCIPLES.md)
 
 ---
+
+## From one memory to a layout shortlist
+
+A travel journal keeper submits photos and a caption. A fixed workflow supplies all 11 layout families to the model, validates its proposed template IDs, and presents three suggestions with reasons. The keeper chooses the layout.
+
+```mermaid
+flowchart LR
+    M[Memory] -->|Photos and caption| A[Model analysis and matching]
+    R[(Template registry)] -->|All 11 families| A
+    A -->|Ranked IDs and reasons| V[Validate IDs]
+    V -->|Valid shortlist| K[Journal keeper]
+    V -->|Manual selection after failed retry| K
+```
+
+**First build and success check.** Run one memory through the composer and check whether the keeper accepts a suggestion or overrides all three. Track acceptance by drawing experience. Finished physical spreads require follow-up with journal keepers.
+
+**Failure and recovery.** If an ID is missing from the registry, regenerate once. On a second failure, offer the template registry for manual selection.
 
 ## 1. Problem statement & success criteria
 
@@ -75,20 +92,9 @@ Not the async/interrupt problem Discovery Call had — this is a single foregrou
 
 ---
 
-## 3. Archetype: Pipeline RAG *(adapted)*
+## 3. Archetype: Fixed workflow
 
-**Why:** the flow is enumerable in advance (memory in → analyze → match → validate → present), no step's *existence* depends on a previous result, and the system takes no actions beyond suggesting. That's [pipeline-rag](../../archetypes/pipeline-rag.md)'s shape — [agent-orchestration](../../blocks/agent-orchestration.md) stays at the archetype's fixed default, Option 2 (workflow).
-
-**Simpler rung considered — "just context":** genuinely close, and worth stating why it was rejected rather than assumed. The 11-template registry trivially fits in context today, and there's no dynamic branching — so by the routing table's letter, "just context, no system" is the naive read. It's rejected because there **is** a real system here regardless of retrieval complexity: a vision-analysis step, a structured-matching step, a validation gate, and a rendering step, plus the intake's stated requirement that the template registry *"needs to grow/customize"* over time. Retrieval starts trivial; the system around it doesn't.
-
-**The adapted mapping (stated plainly, and flagged for the kitchen in §12):**
-
-| Pipeline RAG concept | What it is here |
-|---|---|
-| Corpus | The layout template registry (11 families today, growing/custom later) — not documents |
-| Query | A memory's content: photos (read by a vision model) + title/caption/date/location — not a typed question |
-| Retrieval | Full-registry context inclusion (Option 1), not vector/keyword search — see [indexing-retrieval](../../blocks/indexing-retrieval.md) in §4 |
-| Answer | Top-3 ranked layout suggestions with stated reasoning and a loose composition mapping — not prose with citations |
+The application determines the stages in advance. The model analyzes content and proposes matches from the supplied registry. Code validates the result and renders it. Passing all 11 templates is sufficient today. Revisit filtering or search only if registry growth degrades fit, cost, or latency.
 
 **Escalation condition (→ [agentic-rag](../../archetypes/agentic-rag.md)):** none anticipated. Matching a memory against a small, fully-visible template registry has no reason to become iterative (there's no "search again based on what came back" step). Not built, not designed for.
 
@@ -258,7 +264,7 @@ Every metric reported disaggregated by the skill-range slice at minimum. The agg
 
 ## 12. Notes for the kitchen
 
-**Pipeline RAG's shape generalizes past document Q&A, and the block defaults don't quite say so.** The archetype's *orchestration* — code-driven, single-pass, one model call in the hot path — fit this system exactly. But its block defaults (citations, refusal tuning tuned for "not in the corpus," document ingestion with parse/OCR ladders) assume the corpus is prose and the output is prose grounded in it. This design's "corpus" is a small structured option-set (a template registry) and its "answer" is a structured, non-prose classification-plus-composition — closer to *retrieval-augmented generation over a fixed option-set* than *retrieval-augmented Q&A*. The kitchen may want a line noting this generalization explicitly (the way the language-variety door was noted as migrating upstream in the Discovery Call design), or eventually a named variation alongside "Conversational" and "Multi-corpus" in pipeline-rag's common-variations table — something like **"Structured matching"**: small fixed/growing option-set as the corpus, structured (non-prose) output, citations replaced by stated per-candidate reasoning.
+**Original intake finding (addressed by the fixed workflow route).** Pipeline RAG's shape generalizes past document Q&A, and the block defaults don't quite say so.** The archetype's *orchestration* — code-driven, single-pass, one model call in the hot path — fit this system exactly. But its block defaults (citations, refusal tuning tuned for "not in the corpus," document ingestion with parse/OCR ladders) assume the corpus is prose and the output is prose grounded in it. This design's "corpus" is a small structured option-set (a template registry) and its "answer" is a structured, non-prose classification-plus-composition — closer to *retrieval-augmented generation over a fixed option-set* than *retrieval-augmented Q&A*. The kitchen may want a line noting this generalization explicitly (the way the language-variety door was noted as migrating upstream in the Discovery Call design), or eventually a named variation alongside "Conversational" and "Multi-corpus" in pipeline-rag's common-variations table — something like **"Structured matching"**: small fixed/growing option-set as the corpus, structured (non-prose) output, citations replaced by stated per-candidate reasoning.
 
 ---
 

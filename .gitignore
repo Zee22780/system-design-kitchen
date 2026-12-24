@@ -1,5 +1,6 @@
 # Local-only working docs — never commit
 CLAUDE.md
+/AGENTS.md
 PLAN.md
 notes/
 research/
@@ -15,3 +16,5 @@ research/
 
 # OS noise
 .DS_Store
+
+node_modules/

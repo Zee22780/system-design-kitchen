@@ -232,12 +232,13 @@
       <span class="lt" style="--i:0">Travel</span>&nbsp;<span class="lt" style="--i:2">Sketch</span>&nbsp;<span class="lt cA" style="--i:4">Layout</span>&nbsp;<span class="lt cA" style="--i:6">Composer</span>
     </h1>
     <p class="subtitle">A fast, well-matched layout starting point for a travel memory — so composition stops being the reason a journal spread never gets finished.</p>
-    <p class="meta">Archetype: <b>Pipeline RAG (adapted)</b> · 2026-08-12 · design complete, build not started · autonomy rung 1 (suggest)</p>
+    <p class="meta">Archetype: <b>Fixed workflow</b> · 2026-08-12 · design complete, build not started · autonomy rung 1 (suggest)</p>
     <div class="rungs">
-      <span class="rung">Just context</span>›<span class="rung current">Pipeline RAG</span>›<span class="rung">Agentic RAG</span>›<span class="rung">Single agent + tools</span>›<span class="rung">Multi-agent</span>
+      <span class="rung">Just context</span>›<span class="rung current">Fixed workflow</span>›<span class="rung">Agentic RAG</span>›<span class="rung">Single agent + tools</span>›<span class="rung">Multi-agent</span>
     </div>
   </div>
 
+  <section><h2>From one memory to a layout shortlist</h2><p>A travel journal keeper submits photos and a caption. A fixed workflow supplies all 11 layout families to the model, validates its proposed template IDs, and presents three suggestions with reasons. The keeper chooses the layout.</p><p><b>First build and success check.</b> Run one memory through the composer and check whether the keeper accepts a suggestion or overrides all three. Track acceptance by drawing experience. Finished physical spreads require follow-up with journal keepers.</p><p><b>Failure and recovery.</b> If an ID is missing from the registry, regenerate once. On a second failure, offer the template registry for manual selection.</p></section>
   <div class="problem">
     <b>How do we give travel journal keepers a fast, well-matched layout starting point for each memory so that they stop stalling on composition and finish spreads they're proud of?</b>
   </div>
@@ -297,7 +298,7 @@
   </div>
 
   <div class="callout">
-    <b>The adapted mapping.</b> Pipeline RAG's shape (code-driven, single-pass, one model call in the hot path) fits exactly — but the "corpus" is a small structured option-set, not documents, and the "answer" is a structured classification-plus-composition, not prose with citations. Stated reasoning per candidate stands in for a citation. See the design doc §3 and §12 for the full mapping and a note for the kitchen.
+    <b>Fixed workflow.</b> The model receives the full registry. Code checks each proposed template ID before presenting the shortlist.
   </div>
 
   <div class="sechead">

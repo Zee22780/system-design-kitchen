@@ -1,9 +1,27 @@
 # Discovery Call Read — System Design
 
-**Archetype:** [Pipeline RAG](../../archetypes/pipeline-rag.md) · **Diagram + stakeholder version:** [discovery-call-read-design.html](discovery-call-read-design.html)
+**Feature routes:** [Fixed workflow](../../archetypes/fixed-workflow.md) for temperature scoring · [Pipeline RAG](../../archetypes/pipeline-rag.md) · **Diagram + stakeholder version:** [discovery-call-read-design.html](discovery-call-read-design.html)
 **Date:** 2026-07-28 · **Status:** design complete, build not started · **Written against:** [PRINCIPLES.md](../../PRINCIPLES.md)
 
 ---
+
+## From a transcript to a follow-up decision
+
+A coach needs to understand how a call went and choose a follow-up. A fixed workflow reads the current transcript and assigns a temperature from its evidence. A separate retrieval step finds comparable past outcomes from the same coach to inform the suggested next move. The coach decides what to send.
+
+```mermaid
+flowchart LR
+    T[Current transcript] -->|Call evidence| S[Extract signals and score temperature]
+    S -->|Signal profile| R[Find comparable calls]
+    H[(Coach history)] -->|Prior outcomes| R
+    R -->|Analogues for next move| V[Compose and verify read]
+    T -->|Verbatim source for quotes| V
+    V -->|Supported read or review request| C[Coach]
+```
+
+**First build and success check.** Start with one transcript and a temperature supported by verifiable quotes. Check accuracy and calibration against labeled calls. Cross-call trend analysis is a later feature.
+
+**Failure and recovery.** If a quoted span is missing, regenerate once. If it still fails verification, tell the coach the evidence is insufficient and request review.
 
 ## 1. Problem statement & success criteria
 
